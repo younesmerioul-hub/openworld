@@ -57,7 +57,7 @@ export class DeathScreen {
   private render(fallen: NonNullable<Frame['fallen']>): void {
     const zh = locale.value === 'zh'
     const by = fallen.by && tx(fallen.by)
-    const cause = by ? (zh ? `被${by}打倒了` : `Felled by ${by}`) : say3('You fell', '你倒下了')
+    const cause = by ? (zh ? `被${by}打倒了` : locale.value === 'fr' ? `Abattu par ${by}` : `Felled by ${by}`) : say3('You fell', '你倒下了')
     const hard = fallen.difficulty === 'hardcore'
     const rise =
       fallen.difficulty === 'easy'

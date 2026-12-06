@@ -56,12 +56,12 @@ class BaitPanel implements GamePanel {
       const locked = remaining > 0 && c.key !== loadedKey
       const selected = c.item.id === this.selected
       return `<button class="bait-choice${selected ? ' selected' : ''}${locked ? ' locked' : ''}" data-bait="${esc(c.item.id)}" ${locked ? 'disabled' : ''} aria-pressed="${selected}">
-        <span class="icon" data-icon="${esc(c.item.id)}"></span><span class="bait-copy"><b>${esc(tx(c.item.name))}</b><small>+${c.casts} ${zh ? '次抛竿' : `casts`} · ${say3('carried', '持有')} ${c.count}</small>${locked ? `<small>${zh ? `先用完当前鱼饵（还剩 ${remaining} 次）` : `Use the current bait first (${remaining} casts left)`}</small>` : ''}</span>
+        <span class="icon" data-icon="${esc(c.item.id)}"></span><span class="bait-copy"><b>${esc(tx(c.item.name))}</b><small>+${c.casts} ${zh ? '次抛竿' : say3('casts')} · ${say3('carried', '持有')} ${c.count}</small>${locked ? `<small>${zh ? `先用完当前鱼饵（还剩 ${remaining} 次）` : locale.value === 'fr' ? `Utilisez d’abord l’appât actuel (encore ${remaining} lancers)` : `Use the current bait first (${remaining} casts left)`}</small>` : ''}</span>
       </button>`
     }).join('')
     this.ctx.host.innerHTML = `<section class="sheet wood bait-sheet" role="dialog" aria-modal="true" aria-labelledby="bait-title">
       <header><b id="bait-title">${say3('Choose bait', '选择鱼饵')}</b><button class="x" data-close aria-label="${say3('Close', '关闭')}">✕</button></header>
-      <p class="bait-intro">${remaining ? (zh ? `鱼竿还可挂饵抛竿 ${remaining} 次；用完后才能换其他鱼饵。` : `This rod has ${remaining} baited casts left. Spend them before changing bait.`) : (say3('Choose bait for the rod in your hand. Confirming spends one and adds the casts shown for that bait.', '选一份鱼饵挂到手里的鱼竿上。确认后会消耗一份，并增加该鱼饵标注的抛竿次数。'))}</p>
+      <p class="bait-intro">${remaining ? (zh ? `鱼竿还可挂饵抛竿 ${remaining} 次；用完后才能换其他鱼饵。` : locale.value === 'fr' ? `Il reste ${remaining} lancers appâtés sur cette canne. Épuisez-les avant de changer d’appât.` : `This rod has ${remaining} baited casts left. Spend them before changing bait.`) : (say3('Choose bait for the rod in your hand. Confirming spends one and adds the casts shown for that bait.', '选一份鱼饵挂到手里的鱼竿上。确认后会消耗一份，并增加该鱼饵标注的抛竿次数。'))}</p>
       <div class="bait-options">${rows || `<p class="bait-empty">${say3('There is no bait in your pack.', '行囊里没有鱼饵。')}</p>`}</div>
       <footer><button class="bait-cancel" data-close>${say3('Cancel', '取消')}</button><button class="bait-confirm primary" data-confirm ${!this.selected || this.pending || !options.some((c) => c.item.id === this.selected && !(remaining > 0 && c.key !== loadedKey)) ? 'disabled' : ''}>${say3('Confirm bait', '确认装饵')}</button></footer>
     </section>`

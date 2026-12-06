@@ -50,7 +50,7 @@ export function loadFrench(worldBase: string): Promise<void> {
 }
 
 /** A word of the interface in the player's language: French from the table, else the English or Chinese given. */
-export const say3 = (en: string, zh: string): string => (locale.value === 'zh' ? zh : locale.value === 'fr' ? frenchOf(en) ?? en : en)
+export const say3 = (en: string, zh?: string): string => (locale.value === 'zh' ? zh ?? en : locale.value === 'fr' ? frenchOf(en) ?? en : en)
 
 /** A text in the player's language, its `{key:…}` the keys that do it now (keymap.ts). */
 export const tx = (t: Text | undefined) => fillKeys(textOf(t, locale.value), keys.map, locale.value)
@@ -526,7 +526,6 @@ export const SLOT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
 
 /** The controls, as shown in the intro and the Options tab: the keys as the player has them now (keymap.ts). */
 export function controlsTable(dev: boolean): string {
-  const zh = locale.value === 'zh'
   const L = locale.value
   // the keys of a module's panels show only where the game uses it (before a game: all of them)
   const skills = gameIfAny() ? hasModule('classes') : true
@@ -561,7 +560,7 @@ export function controlsTable(dev: boolean): string {
     [say3('Options → Keys', '选项 → 按键'), 'change any of these keys (the mouse buttons stay)', '改任何一个键（鼠标左右键不能改）'],
   ]
   if (dev) rows.push(['`', 'Mod Console (dev)', '模组控制台（开发）'])
-  return `<table>${rows.filter(([k]) => k).map(([k, en, z]) => `<tr><td>${k.split(' · ').map((x) => `<kbd>${esc(x)}</kbd>`).join(' ')}</td><td>${zh ? z : en}</td></tr>`).join('')}</table>`
+  return `<table>${rows.filter(([k]) => k).map(([k, en, z]) => `<tr><td>${k.split(' · ').map((x) => `<kbd>${esc(x)}</kbd>`).join(' ')}</td><td>${say3(en, z)}</td></tr>`).join('')}</table>`
 }
 
 /** The game's badge in an item slot's lower left (`ClientGame.itemIconBadge`: a vessel's "9/10"), or nothing. */

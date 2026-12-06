@@ -23,7 +23,7 @@ interface ItemInfo {
 
 function localize(text: Text, zh: boolean): string {
   if (typeof text === 'string') return text;
-  return zh ? text.zh ?? text.en : text.en;
+  return zh ? text.zh ?? text.en : say3(text.en);
 }
 
 export function abilityFamily(capability: string | undefined, element: unknown): string {
@@ -42,10 +42,10 @@ export function abilityDetail(
   const cooldown = typeof params?.cooldown === 'number' ? params.cooldown : capability === 'channel' ? 10 : 200;
   const variantChance = typeof params?.variantChance === 'number' ? params.variantChance : 0;
   const parts: string[] = [];
-  parts.push(zh ? `饱食${cost}` : `fullness ${cost}`);
-  parts.push(zh ? `冷却${(cooldown / 10).toFixed(1).replace(/\.0$/, '')}s` : `cooldown ${(cooldown / 10).toFixed(1).replace(/\.0$/, '')}s`);
+  parts.push(zh ? `饱食${cost}` : say3('fullness') + ` ${cost}`);
+  parts.push(zh ? `冷却${(cooldown / 10).toFixed(1).replace(/\.0$/, '')}s` : say3('cooldown') + ` ${(cooldown / 10).toFixed(1).replace(/\.0$/, '')}s`);
   if (variantChance > 0) {
-    parts.push(zh ? `变体${Math.round(variantChance * 100)}%` : `variant ${Math.round(variantChance * 100)}%`);
+    parts.push(zh ? `变体${Math.round(variantChance * 100)}%` : say3('variant') + ` ${Math.round(variantChance * 100)}%`);
   }
   return parts.join(' · ');
 }

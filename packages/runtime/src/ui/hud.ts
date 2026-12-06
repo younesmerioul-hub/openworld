@@ -237,11 +237,11 @@ export class Hud {
     const hh = Math.floor(f.hour)
     const mm = Math.floor((f.hour - hh) * 6) * 10 // Stardew's clock moves in 10-minute steps
     const zh = locale.value === 'zh'
-    const time = zh ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`
+    const time = zh || locale.value === 'fr' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`
     const sig = `${locale.value}|${c.day}|${c.weather}|${time}`
     if (sig === this.clockSig) return
     this.clockSig = sig
-    $('#cbDate').textContent = zh ? `第 ${c.day} 天` : `Day ${c.day}`
+    $('#cbDate').textContent = zh ? `第 ${c.day} 天` : locale.value === 'fr' ? `Jour ${c.day}` : `Day ${c.day}`
     // the moon from sunset (two hours before the night's dusk) to an hour after its dawn: 19–6 at first, earlier as the night grows
     const { dusk, dawn } = f.night
     const night = f.hour < dawn + 1 || f.hour >= dusk - 2
@@ -793,7 +793,7 @@ export class Hud {
     const who = f.entities.find((e) => e.id === tk.who)
     const zh = locale.value === 'zh'
     // a talk the panel opened without a line (a guard stopping one): the guard's words
-    if (box.classList.contains('hidden')) this.openDialog(tk.who, who ? tx(who.name) : '', tk.arrest ? (zh ? `你欠守卫队 ${tk.bounty ?? 0}。` : `You owe the watch ${tk.bounty ?? 0}.`) : '…')
+    if (box.classList.contains('hidden')) this.openDialog(tk.who, who ? tx(who.name) : '', tk.arrest ? (zh ? `你欠守卫队 ${tk.bounty ?? 0}。` : locale.value === 'fr' ? `Vous devez ${tk.bounty ?? 0} au guet.` : `You owe the watch ${tk.bounty ?? 0}.`) : '…')
     // their regard as ten hearts (hearts.ts): how near one is to their full regard
     const hearts = tk.affection === undefined ? '' : `<span class="hearts" title="${say3('Regard', '好感')} ${Math.round(tk.affection)}/100">${heartsOf(tk.affection).map((h) => `<i class="${h}"></i>`).join('')}</span>`
     $('#dName').innerHTML = `${esc(who ? tx(who.name) : tx(tk.name))} <span class="regard r-${esc(tx(tk.regard).replace(/\s/g, ''))}">${esc(tx(tk.regard))}</span>${hearts}${tk.grudge ? ` <span class="grudge">${esc(tx(tk.grudge))}</span>` : ''}${tk.bounty ? ` <span class="grudge">${say3('bounty', '悬赏')} ${tk.bounty}</span>` : ''}`
@@ -840,7 +840,7 @@ export class Hud {
     const parts = [
       st.includes('sneaking') ? `<span class="ss sneak" title="V">👣 ${say3('Sneaking', '潜行')}</span>` : '',
       st.includes('drawn') ? `<span class="ss drawn" title="X">⚔ ${say3('Weapon drawn', '已拔武器')}</span>` : '',
-      w ? `<span class="ss wanted">⚑ ${zh ? `${tx(w.by)}悬赏 ${w.bounty}` : `Wanted by ${tx(w.by)}: ${w.bounty}`}</span>` : '',
+      w ? `<span class="ss wanted">⚑ ${zh ? `${tx(w.by)}悬赏 ${w.bounty}` : locale.value === 'fr' ? `Recherché par ${tx(w.by)} : ${w.bounty}` : `Wanted by ${tx(w.by)}: ${w.bounty}`}</span>` : '',
       // the purse is the society module's (its coin the world's): a game without it keeps none
       hasModule('society') ? `<span class="ss coin" title="${esc(this.coinName())}">⊕ ${f.player.purse}</span>` : '',
     ]

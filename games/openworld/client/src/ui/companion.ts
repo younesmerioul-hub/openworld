@@ -79,14 +79,13 @@ class CompanionPanel implements GamePanel {
     const sig = `${locale.value}|${this.keymap}|${this.tab}|${this.knowledge}|${b?.unlocked.join()}|${b?.active}|${b?.atWaypoint}|${JSON.stringify(road)}`
     if (sig === this.sig) return
     this.sig = sig
-    const zh = locale.value === 'zh'
     const me = f.entities.find((e) => e.tags.includes('companion'))
     const name = me?.name ? tx(me.name) : say3('Lumi', '露米')
     const set = me ? catalog().portraits?.[me.id] : undefined
     this.own = set?.panel ? set : undefined
     const epithet = tx(EPITHET)
     const tab = (id: CompanionTab, icon: string, en: string, zh2: string) =>
-      `<button class="lm-tab${this.tab === id ? ' on' : ''}" data-tab="${id}" aria-pressed="${this.tab === id}"><i>${icon}</i>${zh ? zh2 : en}</button>`
+      `<button class="lm-tab${this.tab === id ? ' on' : ''}" data-tab="${id}" aria-pressed="${this.tab === id}"><i>${icon}</i>${say3(en, zh2)}</button>`
     this.host.innerHTML = `<div class="sheet wood lm-sheet">
       <header class="ui-window-head"><b>${esc(name)}</b><button class="x" data-close>×</button></header>
       <div class="lm-layout">
@@ -156,7 +155,7 @@ class CompanionPanel implements GamePanel {
       const i = Number(el.dataset.seal)
       el.onmouseenter = () => {
         this.drawBust(SEAL_MOOD[i])
-        if (under) under.textContent = zh ? `第${ORDINAL[i]}印 · ${RELIC[i][1]}` : `Seal ${ROMAN[i]} · ${RELIC[i][0]}`
+        if (under) under.textContent = zh ? `第${ORDINAL[i]}印 · ${RELIC[i][1]}` : `${say3('Seal')} ${ROMAN[i]} · ${say3(RELIC[i][0], RELIC[i][1])}`
         this.host.querySelector('.lm-plate')?.classList.add('stirred')
       }
       el.onmouseleave = () => {
@@ -305,7 +304,7 @@ class CompanionPanel implements GamePanel {
     }
     const cards = Array.from({ length: SEALS }, (_, i) => {
       const def = BOON_BY_ID[at[i] ?? '']
-      const seal = zh ? `第${ORDINAL[i]}印 · ${RELIC[i][1]}` : `Seal ${ROMAN[i]} · ${RELIC[i][0]}`
+      const seal = zh ? `第${ORDINAL[i]}印 · ${RELIC[i][1]}` : `${say3('Seal')} ${ROMAN[i]} · ${say3(RELIC[i][0], RELIC[i][1])}`
       if (!def)
         return `<div class="lm-seal sealed" data-seal="${i}"><div class="lm-medal"><b>${ROMAN[i]}</b><i>🔒︎</i></div>
           <div class="lm-seal-body"><small>${seal}</small><b>${t('boonSealed')}</b></div></div>`
