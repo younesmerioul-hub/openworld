@@ -1,6 +1,7 @@
 import { Frame } from '@openworld/engine';
 import type { Text } from '@openworld/engine';
 import type { WorkshopView } from '../protocol.ts';
+import { say3 } from './common.ts';
 
 export interface Ability {
   id: string;
@@ -73,7 +74,7 @@ export function quickAbilities(frame: Frame | undefined, views: WorkshopView[], 
         : 'empower';
       let label = localize(use.label, zh);
       if (!label && use.capability === 'channel') {
-        label = ({ fire: '御火', wind: '御气', water: '御水', earth: '御土' } as Record<string, string>)[familyStr] ?? (zh ? '御气' : 'Wind');
+        label = ({ fire: '御火', wind: '御气', water: '御水', earth: '御土' } as Record<string, string>)[familyStr] ?? (say3('Wind', '御气'));
       }
 
       out.push({

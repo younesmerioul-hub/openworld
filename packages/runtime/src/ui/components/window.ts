@@ -1,3 +1,4 @@
+import { say3 } from '../common.ts'
 import { bindSlotKeys, button, element, icon, iconButton, type Content } from './primitives.ts'
 
 export type WindowSize = 'sm' | 'md' | 'lg' | 'full'
@@ -231,11 +232,10 @@ export function createWindow(options: WindowOptions & { title: string }, content
 }
 
 export function confirmDialog(message: string, options: { title?: string; confirm?: string; cancel?: string; danger?: boolean } = {}): Promise<boolean> {
-  const zh = document.documentElement.lang.startsWith('zh')
   return new Promise((resolve) => {
     const done = (answer: boolean) => { dialog.destroy(); resolve(answer) }
-    const dialog = createWindow({ title: options.title ?? (zh ? '请确认' : 'Confirm'), mode: 'confirmation', size: 'sm', onClose: () => done(false) }, [element('p', 'ui-prose', [message])])
-    dialog.footer.append(button({ label: options.cancel ?? (zh ? '取消' : 'Cancel'), onClick: () => done(false) }), button({ label: options.confirm ?? (zh ? '确认' : 'Confirm'), tone: options.danger ? 'danger' : 'primary', onClick: () => done(true) }))
+    const dialog = createWindow({ title: options.title ?? (say3('Confirm', '请确认')), mode: 'confirmation', size: 'sm', onClose: () => done(false) }, [element('p', 'ui-prose', [message])])
+    dialog.footer.append(button({ label: options.cancel ?? (say3('Cancel', '取消')), onClick: () => done(false) }), button({ label: options.confirm ?? (say3('Confirm', '确认')), tone: options.danger ? 'danger' : 'primary', onClick: () => done(true) }))
     dialog.show()
   })
 }

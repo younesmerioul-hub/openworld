@@ -7,7 +7,7 @@ import { mountWindow } from './components/index.ts'
 
 import type { Frame, KnownActive } from '@openworld/engine'
 import { skillById } from '../game.ts'
-import { $, esc, locale, tx } from './common.ts'
+import { $, esc, locale, tx, say3 } from './common.ts'
 import { skillPng } from './skillIcons.ts'
 import { SKILLBAR_KEYS } from './skillbar.ts'
 
@@ -34,7 +34,6 @@ export class SkillPanel {
   }
 
   render(f: Frame): void {
-    const zh = locale.value === 'zh'
     const bar = f.player.skillbar ?? []
     const known = f.player.actives ?? []
     const sig = JSON.stringify([bar.map((s) => s && [s.id, s.usable]), known, this.picked, locale.value])
@@ -43,9 +42,9 @@ export class SkillPanel {
     const source = (k: KnownActive) => {
       if (k.source === 'gear') {
         const item = f.player.inventory.find((i) => i.ids.includes(k.item!))
-        return `<span class="sp-src gear">${zh ? '装备' : 'Gear'}${item ? `：${esc(tx(item.name))}` : ''}</span>`
+        return `<span class="sp-src gear">${say3('Gear', '装备')}${item ? `：${esc(tx(item.name))}` : ''}</span>`
       }
-      return k.source === 'book' ? `<span class="sp-src book">${zh ? '技能书' : 'Skill book'}</span>` : `<span class="sp-src tree">${zh ? '天赋树' : 'Skill tree'}</span>`
+      return k.source === 'book' ? `<span class="sp-src book">${say3('Skill book', '技能书')}</span>` : `<span class="sp-src tree">${say3('Skill tree', '天赋树')}</span>`
     }
     const slots = SKILLBAR_KEYS.map((k, i) => {
       const s = bar[i]
@@ -61,9 +60,9 @@ export class SkillPanel {
         <div class="sp-text"><div class="sp-head"><b>${esc(tx(def.name))}</b>${source(k)}${at >= 0 ? `<span class="sp-in">⇧${SKILLBAR_KEYS[at]}</span>` : ''}</div>
         <div class="sp-doc">${esc(tx(def.doc))}</div></div></div>`
     }).join('')
-    const hint = zh ? '把技能拖到上面的格子里，或先点技能再点格子；右键格子清空。技能来自天赋树、技能书，或身上的装备（脱下装备，技能也会失去）。' : 'Drag a skill to a slot above, or click it and then a slot; right click a slot to empty it. Skills come from the skill tree, skill books, or what you wear (taken off, its skill goes with it).'
+    const hint = say3('Drag a skill to a slot above, or click it and then a slot; right click a slot to empty it. Skills come from the skill tree, skill books, or what you wear (taken off, its skill goes with it).', '把技能拖到上面的格子里，或先点技能再点格子；右键格子清空。技能来自天赋树、技能书，或身上的装备（脱下装备，技能也会失去）。')
     this.host.innerHTML = `<div class="sheet wood sp-sheet">
-      <div class="tabs-row"><span class="sk-title">${zh ? '技能管理' : 'Skills'}</span><button class="x" id="spClose">✕</button></div>
+      <div class="tabs-row"><span class="sk-title">${say3('Skills', '技能管理')}</span><button class="x" id="spClose">✕</button></div>
       <div class="tab-body">
         <div class="sp-bar">${slots}</div>
         <div class="sp-hint">${hint}</div>

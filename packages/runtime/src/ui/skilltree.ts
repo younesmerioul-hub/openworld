@@ -237,8 +237,7 @@ export class SkillTree {
     $('#skZoomOut').setAttribute('aria-label', t('skillZoomOut'))
     $('#skDirections').setAttribute('aria-label', t('skillDirections'))
     // the branch tabs: the whole direction, then each panel (the profession's under its own name, each path's under its)
-    const zh = locale.value === 'zh'
-    $('#skBranches').innerHTML = `<button class="sk-tab" data-focus="">${zh ? '全部' : 'All'}</button>` + this.tree.groups.map((g) => {
+    $('#skBranches').innerHTML = `<button class="sk-tab" data-focus="">${say3('All', '全部')}</button>` + this.tree.groups.map((g) => {
       const b = this.groupLook(g)
       return `<button class="sk-tab ${g.branch}${this.barred(g) ? ' barred' : ''}" data-focus="${g.key}"><span class="sk-tab-icon">${skillArt(b.icon)}</span>${esc(tx(b.name))}</button>`
     }).join('')

@@ -14,7 +14,7 @@ import type { PortraitSet } from '@openworld/runtime/src/assets/types.ts'
 import { portraitOf, preparePortrait } from '@openworld/runtime/src/assets/figure/index.ts'
 import { catalog } from '@openworld/runtime/src/game.ts'
 import { assetUrl } from '@openworld/runtime/src/render/assets.ts'
-import { esc, locale, t, tx } from '@openworld/runtime/src/ui/common.ts'
+import { esc, locale, t, tx, say3 } from '@openworld/runtime/src/ui/common.ts'
 import { keys } from '@openworld/runtime/src/keymap.ts'
 import type { GamePanel, PanelContext } from '@openworld/runtime/src/ui/panels.ts'
 import { KNOWLEDGE, KNOWLEDGE_GROUPS } from './knowledge.ts'
@@ -81,7 +81,7 @@ class CompanionPanel implements GamePanel {
     this.sig = sig
     const zh = locale.value === 'zh'
     const me = f.entities.find((e) => e.tags.includes('companion'))
-    const name = me?.name ? tx(me.name) : zh ? '露米' : 'Lumi'
+    const name = me?.name ? tx(me.name) : say3('Lumi', '露米')
     const set = me ? catalog().portraits?.[me.id] : undefined
     this.own = set?.panel ? set : undefined
     const epithet = tx(EPITHET)
@@ -127,7 +127,6 @@ class CompanionPanel implements GamePanel {
 
   /** Quick answers she has learned along the way, in three small reference shelves. */
   private readKnowledge(): string {
-    const zh = locale.value === 'zh'
     const current = KNOWLEDGE.find((entry) => entry.id === this.knowledge) ?? KNOWLEDGE[0]
     const shelves = KNOWLEDGE_GROUPS.map((group) => {
       const entries = KNOWLEDGE.filter((entry) => entry.group === group.id)
@@ -138,11 +137,11 @@ class CompanionPanel implements GamePanel {
     }).join('')
     const sections = current.sections.map((section) => `<section class="lm-kb-section"><h4>${esc(tx(section.title))}</h4><p>${esc(tx(section.body))}</p></section>`).join('')
     return `<div class="lm-knowledge">
-      <nav class="lm-kb-nav" aria-label="${zh ? '知识分类' : 'Knowledge topics'}">${shelves}</nav>
+      <nav class="lm-kb-nav" aria-label="${say3('Knowledge topics', '知识分类')}">${shelves}</nav>
       <article class="lm-kb-article" aria-labelledby="lm-kb-title">
         <header class="lm-kb-heading"><span>${esc(tx(KNOWLEDGE_GROUPS.find((g) => g.id === current.group)!.title))}</span><h3 id="lm-kb-title">${esc(tx(current.title))}</h3><p>${esc(tx(current.summary))}</p></header>
         ${sections}
-        <aside class="lm-kb-tip"><b>${zh ? '露米的小建议' : 'A little tip from Lumi'}</b><p>${esc(tx(current.tip))}</p></aside>
+        <aside class="lm-kb-tip"><b>${say3('A little tip from Lumi', '露米的小建议')}</b><p>${esc(tx(current.tip))}</p></aside>
       </article>
     </div>`
   }
@@ -263,35 +262,33 @@ class CompanionPanel implements GamePanel {
    * with her tip for it.
    */
   private guide(road: Road, name: string): string {
-    const zh = locale.value === 'zh'
     const { main, guides } = road
     if (!main && !guides.length)
-      return `<div class="lm-say"><span class="lm-who">${esc(name)}</span><p>${zh ? '现在没什么急事。想去哪就去哪吧！我跟着你。' : 'Nothing presses now. Go where you like — I’m right behind you!'}</p></div>`
+      return `<div class="lm-say"><span class="lm-who">${esc(name)}</span><p>${say3('Nothing presses now. Go where you like — I’m right behind you!', '现在没什么急事。想去哪就去哪吧！我跟着你。')}</p></div>`
     const spoken = guides.find((q) => q.tracked) ?? main ?? guides[0]
     const open = spoken.objectives.filter((o) => o.state === 'open' && !o.optional)
     const words = spoken.hint ? tx(spoken.hint) : open[0] ? tx(open[0].text) : tx(spoken.summary)
-    const cards = [...(main ? [this.card(main, zh ? '主线' : 'Main quest', '')] : []), ...guides.map((q) => this.card(q, zh ? '指引 · 露米的教学' : 'Guide · a lesson of Lumi’s', 'guide', q === spoken ? undefined : q.hint))]
+    const cards = [...(main ? [this.card(main, say3('Main quest', '主线'), '')] : []), ...guides.map((q) => this.card(q, say3('Guide · a lesson of Lumi’s', '指引 · 露米的教学'), 'guide', q === spoken ? undefined : q.hint))]
     return `<div class="lm-say"><span class="lm-who">${esc(name)}</span><p>${esc(words)}</p></div>${cards.join('')}`
   }
 
   /** One quest on the road: its kind, its title, what it is about, its objectives (and her tip, when it is not the one she speaks). */
   private card(q: JournalQuest, kicker: string, cls: string, hint?: Text): string {
-    const zh = locale.value === 'zh'
     const objectives = q.objectives
       .filter((o) => o.state !== 'failed')
       .map((o) => {
         const done = o.state === 'done'
         const bar = o.need ? `<span class="lm-bar"><i style="width:${Math.round((100 * Math.min(o.have ?? 0, o.need)) / o.need)}%"></i></span><em>${o.have ?? 0}/${o.need}</em>` : ''
-        return `<li class="${done ? 'done' : ''}${o.optional ? ' opt' : ''}"><span class="lm-check">${done ? '✓' : ''}</span><span class="lm-obj">${esc(tx(o.text))}${o.optional ? `<small>${zh ? '（可选）' : ' (optional)'}</small>` : ''}${o.where && !done ? `<span class="lm-where">⌖ ${esc(tx(o.where))}</span>` : ''}</span>${bar}</li>`
+        return `<li class="${done ? 'done' : ''}${o.optional ? ' opt' : ''}"><span class="lm-check">${done ? '✓' : ''}</span><span class="lm-obj">${esc(tx(o.text))}${o.optional ? `<small>${say3(' (optional)', '（可选）')}</small>` : ''}${o.where && !done ? `<span class="lm-where">⌖ ${esc(tx(o.where))}</span>` : ''}</span>${bar}</li>`
       })
       .join('')
     return `<div class="lm-quest ${cls}">
-        <div class="lm-kicker">${kicker}${q.tracked ? `<span class="lm-tracked">${zh ? '追踪中' : 'Tracked'}</span>` : ''}</div>
+        <div class="lm-kicker">${kicker}${q.tracked ? `<span class="lm-tracked">${say3('Tracked', '追踪中')}</span>` : ''}</div>
         <h3>${esc(tx(q.title))}</h3>
         <p class="lm-summary">${esc(tx(q.summary))}</p>
         ${hint ? `<p class="lm-hint">${esc(tx(hint))}</p>` : ''}
         <ul class="lm-objs">${objectives}</ul>
-        <button class="cv-btn small lm-log" data-log>${zh ? '打开任务日志' : 'Open the quest log'}</button>
+        <button class="cv-btn small lm-log" data-log>${say3('Open the quest log', '打开任务日志')}</button>
       </div>`
   }
 

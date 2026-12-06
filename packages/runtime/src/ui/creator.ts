@@ -7,7 +7,7 @@ import { game } from '../game.ts'
 import type { Look, Mood } from '@openworld/engine'
 import { FH, FW, composeSprite } from '../assets/figure/sprite.ts'
 import { portraitOf, preparePortrait } from '../assets/figure/index.ts'
-import { esc, locale, tx } from './common.ts'
+import { esc, locale, tx, say3 } from './common.ts'
 
 /** Slots a look may leave empty. */
 const OPTIONAL = new Set(['hat', 'beard', 'mark', 'glasses', 'age', 'legs', 'shoes'])
@@ -139,7 +139,7 @@ export class Creator {
       .filter((s) => this.tab === 'clothing' ? CLOTHING.has(s) : !CLOTHING.has(s))
       .map((slot) => {
         const id = this.look.parts[slot]
-        const name = id ? tx(game().looks.parts[id].name) : zh ? '无' : 'none'
+        const name = id ? tx(game().looks.parts[id].name) : say3('none', '无')
         const label = SLOT_NAMES[slot]?.[zh ? 1 : 0] ?? slot
         const options = this.options(slot)
         const index = options.indexOf(id ?? null) + 1
@@ -162,11 +162,11 @@ export class Creator {
       .join('')
     const moods = MOODS.map((m) => `<button type="button" class="cr-mood${this.mood === m ? ' on' : ''}" data-mood="${m}" data-cr-focus="mood-${m}" aria-label="${MOOD_NAMES[m][zh ? 1 : 0]}" title="${MOOD_NAMES[m][zh ? 1 : 0]}" aria-pressed="${this.mood === m}">${moodIcon(m)}</button>`).join('')
     const tabs = CREATOR_TABS.map(([id, en, cn]) => `<button type="button" role="tab" class="cr-tab" id="${this.id}-${id}" aria-controls="${this.id}-panel" aria-selected="${this.tab === id}" tabindex="${this.tab === id ? 0 : -1}" data-cr-tab="${id}" data-cr-focus="tab-${id}">${pixelIcon(id)}<span>${zh ? cn : en}</span></button>`).join('')
-    const body = `<div class="cr-row cr-body-row"><span class="cr-label">${zh ? '体型' : 'Body'}</span><span class="cr-bodies" role="group" aria-label="${zh ? '体型' : 'Body'}">${bodies}</span></div>`
+    const body = `<div class="cr-row cr-body-row"><span class="cr-label">${say3('Body', '体型')}</span><span class="cr-bodies" role="group" aria-label="${say3('Body', '体型')}">${bodies}</span></div>`
     this.root.innerHTML = `<div class="creator">
-      <div class="cr-preview"><div class="cr-scene"><div class="cr-scene-sun" aria-hidden="true"></div><div class="cr-scene-hills" aria-hidden="true"></div><div class="cr-scene-field" aria-hidden="true"></div><div class="cr-scene-path" aria-hidden="true"></div><canvas class="cr-bust" width="1" height="1" role="img" aria-label="${zh ? '角色立绘' : 'Character portrait'}"></canvas><div class="cr-sprite-frame"><canvas class="cr-sprite" width="${FW}" height="${FH}" role="img" aria-label="${zh ? '行走预览' : 'Walking preview'}"></canvas></div></div>
-        <div class="cr-preview-details"><div class="cr-moods" role="group" aria-label="${zh ? '表情预览' : 'Preview expression'}">${moods}</div><div class="cr-words">${esc(zh ? words.zh : words.en)}</div><button type="button" class="cr-random" data-random data-cr-focus="random">${pixelIcon('dice')}<span>${zh ? '随机外观' : 'Surprise me'}</span></button></div></div>
-      <div class="cr-controls"><div class="cr-tabs" role="tablist" aria-label="${zh ? '外观分类' : 'Appearance categories'}">${tabs}</div><div class="cr-panel" role="tabpanel" id="${this.id}-panel" aria-labelledby="${this.id}-${this.tab}">${this.tab === 'palette' ? colours : `${this.tab === 'appearance' ? body : ''}${rows}`}</div></div>
+      <div class="cr-preview"><div class="cr-scene"><div class="cr-scene-sun" aria-hidden="true"></div><div class="cr-scene-hills" aria-hidden="true"></div><div class="cr-scene-field" aria-hidden="true"></div><div class="cr-scene-path" aria-hidden="true"></div><canvas class="cr-bust" width="1" height="1" role="img" aria-label="${say3('Character portrait', '角色立绘')}"></canvas><div class="cr-sprite-frame"><canvas class="cr-sprite" width="${FW}" height="${FH}" role="img" aria-label="${say3('Walking preview', '行走预览')}"></canvas></div></div>
+        <div class="cr-preview-details"><div class="cr-moods" role="group" aria-label="${say3('Preview expression', '表情预览')}">${moods}</div><div class="cr-words">${esc(zh ? words.zh : words.en)}</div><button type="button" class="cr-random" data-random data-cr-focus="random">${pixelIcon('dice')}<span>${say3('Surprise me', '随机外观')}</span></button></div></div>
+      <div class="cr-controls"><div class="cr-tabs" role="tablist" aria-label="${say3('Appearance categories', '外观分类')}">${tabs}</div><div class="cr-panel" role="tabpanel" id="${this.id}-panel" aria-labelledby="${this.id}-${this.tab}">${this.tab === 'palette' ? colours : `${this.tab === 'appearance' ? body : ''}${rows}`}</div></div>
     </div>`
     this.root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => (b.onclick = () => this.step(b.dataset.step!, Number(b.dataset.by))))
     this.root.querySelectorAll<HTMLButtonElement>('[data-body]').forEach((b) => (b.onclick = () => this.set({ body: b.dataset.body! })))

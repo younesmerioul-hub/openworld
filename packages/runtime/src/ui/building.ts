@@ -1,7 +1,7 @@
 import { Controls, type Dir, type Frame, type PlacementPreview, type PlacementRecipe, type Recipe, type Text } from '@openworld/engine'
 import { game, ontology, perGame } from '../game.ts'
 import type { Tile, ToWorker } from '../protocol.ts'
-import { esc, kbd, locale, tx } from './common.ts'
+import { esc, kbd, locale, tx, say3 } from './common.ts'
 import { artEpoch } from '../render/assets.ts'
 import { mountCloseButton } from './components/window.ts'
 import { choiceTile } from './components/primitives.ts'
@@ -324,15 +324,14 @@ export class BuildingMode {
     }
   }
   private render(): void {
-    const zh = locale.value === 'zh'
     const entries = this.entries()
     const scrollTop = this.panel.querySelector('.build-content')?.scrollTop ?? 0
     this.listSignature = `${entries.map((e) => e.id).join('|')}|${artEpoch}`
     if (!entries.some((e) => e.id === this.selected.id)) this.selected = entries[0] ?? NOTHING
-    this.panel.setAttribute('aria-label', zh ? '建筑与种植' : 'Construction and farming')
-    this.panel.innerHTML = `<header><strong>${zh ? '建筑模式' : 'Build & plant'}</strong><button data-close="1" title="${esc([kbd('build'), 'Esc'].filter(Boolean).join(' / '))}"></button></header>
-      <nav aria-label="${zh ? '建造分类' : 'Build category'}"><button type="button" data-category="building" aria-pressed="${this.category === 'building'}" class="${this.category === 'building' ? 'chosen' : ''}">${zh ? '建筑' : 'Structures'}</button><button type="button" data-category="farming" aria-pressed="${this.category === 'farming'}" class="${this.category === 'farming' ? 'chosen' : ''}">${zh ? '种植' : 'Farming'}</button></nav>
-      <div class="build-content"><div class="build-recipes" role="group" aria-label="${zh ? '选择建造物' : 'Choose what to build'}"></div>
+    this.panel.setAttribute('aria-label', say3('Construction and farming', '建筑与种植'))
+    this.panel.innerHTML = `<header><strong>${say3('Build & plant', '建筑模式')}</strong><button data-close="1" title="${esc([kbd('build'), 'Esc'].filter(Boolean).join(' / '))}"></button></header>
+      <nav aria-label="${say3('Build category', '建造分类')}"><button type="button" data-category="building" aria-pressed="${this.category === 'building'}" class="${this.category === 'building' ? 'chosen' : ''}">${say3('Structures', '建筑')}</button><button type="button" data-category="farming" aria-pressed="${this.category === 'farming'}" class="${this.category === 'farming' ? 'chosen' : ''}">${say3('Farming', '种植')}</button></nav>
+      <div class="build-content"><div class="build-recipes" role="group" aria-label="${say3('Choose what to build', '选择建造物')}"></div>
       <div class="build-details"></div><footer>${esc(tx({ en: 'Left click / {key:hands} place · hold and drag to place a row · {key:rotate} turn · {key:build} / Esc / RMB exit', zh: '左键 / {key:hands} 放置 · 按住左键拖动连续放置 · {key:rotate} 转向 · {key:build} / Esc / 右键退出' }))}<br>${esc(tx({ en: '{key:move} move · Time keeps moving', zh: '{key:move} 移动 · 世界时间继续' }))}</footer></div>`
     this.panel.querySelectorAll<HTMLButtonElement>('[data-close]').forEach(mountCloseButton)
     const recipes = this.panel.querySelector('.build-recipes')!
@@ -363,9 +362,9 @@ export class BuildingMode {
       : lays(s.put)
         ? `<p>${zh ? `R 切换：铺在本层 / 铺成天花板（现在：${this.up ? '天花板' : '本层'}）` : `R switches: on this storey / as the ceiling (now: ${this.up ? 'the ceiling' : 'this storey'})`}</p>`
         : ''
-    const carriedLine = turn + (s.put ? `<p class="${have ? 'enough' : 'missing'}">${zh ? `身上有 ${have} 个` : `${have} carried`}${!have && s.needs.length ? (zh ? ' · 将用材料现做：' : ' · one will be made from:') : ''}</p>` : '')
-    const cost = !s.put || !have ? `<div class="build-cost">${s.needs.map((n, i) => `<span class="${counts[i] < n.count ? 'missing' : 'enough'}">${esc(tx(nameOf(n)))} ${counts[i]}/${n.count}${n.consume === false ? (zh ? '（工具）' : ' (tool)') : ''}</span>`).join('')}</div>` : ''
-    const html = `<h3>${esc(tx(s.name))}</h3><p>${esc(tx(s.description))}</p>${carriedLine}${cost}<p class="build-status ${this.preview?.ok ? 'enough' : 'missing'}">${esc(tx(this.preview?.reason) || (zh ? '选择邻近的一格' : 'Choose a nearby tile'))}</p>`
+    const carriedLine = turn + (s.put ? `<p class="${have ? 'enough' : 'missing'}">${zh ? `身上有 ${have} 个` : `${have} carried`}${!have && s.needs.length ? (say3(' · one will be made from:', ' · 将用材料现做：')) : ''}</p>` : '')
+    const cost = !s.put || !have ? `<div class="build-cost">${s.needs.map((n, i) => `<span class="${counts[i] < n.count ? 'missing' : 'enough'}">${esc(tx(nameOf(n)))} ${counts[i]}/${n.count}${n.consume === false ? (say3(' (tool)', '（工具）')) : ''}</span>`).join('')}</div>` : ''
+    const html = `<h3>${esc(tx(s.name))}</h3><p>${esc(tx(s.description))}</p>${carriedLine}${cost}<p class="build-status ${this.preview?.ok ? 'enough' : 'missing'}">${esc(tx(this.preview?.reason) || (say3('Choose a nearby tile', '选择邻近的一格')))}</p>`
     if (html === this.detailSignature) return
     this.detailSignature = html
     this.panel.querySelector('.build-details')!.innerHTML = html

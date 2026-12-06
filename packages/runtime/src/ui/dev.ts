@@ -5,7 +5,7 @@
 import type { Frame, ModSpec, Patch, Rule, ValidationResult, WorldIndex } from '@openworld/engine'
 import type { LibraryView, RecordView } from '../protocol.ts'
 import { game } from '../game.ts'
-import { $, esc, locale, say3 } from './common.ts'
+import { $, esc, say3 } from './common.ts'
 import { template } from './template.ts'
 import { mountCloseButton } from './components/window.ts'
 
@@ -84,12 +84,11 @@ export class ModConsole {
   }
 
   render(): void {
-    const zh = locale.value === 'zh'
     const tabs: [typeof this.tab, string][] = [
-      ['undefined', zh ? '未定义' : 'Undefined'],
-      ['rules', zh ? '规则库' : 'Rule library'],
+      ['undefined', say3('Undefined', '未定义')],
+      ['rules', say3('Rule library', '规则库')],
       ['spec', 'ModSpec'],
-      ['world', zh ? '世界' : 'World'],
+      ['world', say3('World', '世界')],
     ]
     const dev = $('#dev')
     const editor = dev.querySelector<HTMLTextAreaElement>('#patchText')
@@ -98,10 +97,10 @@ export class ModConsole {
     const keepText = editor && editor.dataset.record === this.selected && editor.value !== editor.defaultValue ? editor.value : undefined
     const m = this.modder
     const chip = m.online
-      ? `<span class="modder on" title="${esc(m.url ?? '')}">● ${zh ? '模组师' : 'modder'}: ${esc(m.model ?? '—')}</span>`
-      : `<span class="modder" title="${esc(m.url ?? '')}">○ ${zh ? '无模组师：手动打补丁' : 'no modder: patch by hand'}</span>`
+      ? `<span class="modder on" title="${esc(m.url ?? '')}">● ${say3('modder', '模组师')}: ${esc(m.model ?? '—')}</span>`
+      : `<span class="modder" title="${esc(m.url ?? '')}">○ ${say3('no modder: patch by hand', '无模组师：手动打补丁')}</span>`
     dev.innerHTML = `
-      <div class="panel-head"><b>⚙ ${zh ? '模组控制台' : 'Mod Console'}</b> ${chip}
+      <div class="panel-head"><b>⚙ ${say3('Mod Console', '模组控制台')}</b> ${chip}
         <span class="tabs">${tabs.map(([k, l]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${l}</button>`).join('')}</span>
         <button class="x" id="devClose">✕</button></div>
       <div class="dev-body" id="devBody"></div>`
@@ -115,7 +114,6 @@ export class ModConsole {
   }
 
   private renderUndefinedTab(keepText?: string): void {
-    const zh = locale.value === 'zh'
     const body = $('#devBody')
     const rec = this.records.find((r) => r.id === this.selected)
     const list = [...this.records]
@@ -124,7 +122,7 @@ export class ModConsole {
       .join('')
     body.innerHTML = `
       <div class="split">
-        <div class="list">${list || `<div class="muted pad">${zh ? '还没有未定义的事件。' : 'No undefined events yet.'}</div>`}</div>
+        <div class="list">${list || `<div class="muted pad">${say3('No undefined events yet.', '还没有未定义的事件。')}</div>`}</div>
         <div class="detail">${rec ? this.recordDetail(rec) : ''}</div>
       </div>`
     body.querySelectorAll<HTMLElement>('[data-rec]').forEach((el) => (el.onclick = () => ((this.selected = el.dataset.rec), this.render())))
@@ -143,12 +141,11 @@ export class ModConsole {
     body.querySelector<HTMLButtonElement>('#bCopy')!.onclick = async () => {
       if (!this.spec) this.send.spec()
       await navigator.clipboard.writeText(llmPrompt(rec, this.spec)).catch(() => {})
-      body.querySelector('#bCopy')!.textContent = zh ? '已复制 ✓' : 'Copied ✓'
+      body.querySelector('#bCopy')!.textContent = say3('Copied ✓', '已复制 ✓')
     }
   }
 
   private recordDetail(r: RecordView): string {
-    const zh = locale.value === 'zh'
     const req = r.request
     const ent = (e?: { name: string; type: string; tags: string[]; statuses: string[] }) =>
       e ? `<b>${esc(e.name)}</b> <code>${esc(e.type)}</code> ${e.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('')}${e.statuses.map((t) => `<span class="tag st">${esc(t)}</span>`).join('')}` : '—'
@@ -157,7 +154,7 @@ export class ModConsole {
     const what = `${req.event.kind}${params ? ` · ${params}` : ''}`
     return `
       <div class="req">
-        <div class="row"><span class="k">${zh ? '事件' : 'event'}</span> <code>${esc(what)}</code> <span class="pill p-${r.status}">${r.status}</span> <span class="muted">tick ${r.tick} · ${esc(req.context.map.name)} · ${req.context.hour}h</span></div>
+        <div class="row"><span class="k">${say3('event', '事件')}</span> <code>${esc(what)}</code> <span class="pill p-${r.status}">${r.status}</span> <span class="muted">tick ${r.tick} · ${esc(req.context.map.name)} · ${req.context.hour}h</span></div>
         <div class="row"><span class="k">host</span> ${ent(req.event.host)}</div>
         ${Object.entries(req.event.roles).map(([k, e]) => `<div class="row"><span class="k">${esc(k)}</span> ${ent(e)}</div>`).join('')}
         <div class="row"><span class="k">hole</span> <code>${esc(req.hole.rule)}</code> ${req.hole.path.map((p) => `<span class="tag">${esc(p)}</span>`).join('')}</div>
@@ -167,18 +164,17 @@ export class ModConsole {
       </div>
       <div class="patch-ed">
         <div class="row"><b>Patch</b>
-          <button id="bTemplate">${zh ? '填入模板' : 'Template'}</button>
-          <button id="bCopy">${zh ? '复制为 LLM 提示词' : 'Copy as LLM prompt'}</button>
+          <button id="bTemplate">${say3('Template', '填入模板')}</button>
+          <button id="bCopy">${say3('Copy as LLM prompt', '复制为 LLM 提示词')}</button>
           <span class="grow"></span>
-          ${r.status === 'pending' ? `<button id="bDismiss">${zh ? '什么也不发生' : 'Nothing happens'}</button>` : ''}
-          <button id="bSubmit" class="primary">${zh ? '校验并应用' : 'Validate & apply'}</button></div>
+          ${r.status === 'pending' ? `<button id="bDismiss">${say3('Nothing happens', '什么也不发生')}</button>` : ''}
+          <button id="bSubmit" class="primary">${say3('Validate & apply', '校验并应用')}</button></div>
         <textarea id="patchText" data-record="${esc(r.id)}" spellcheck="false" placeholder='{ "artifacts": [ { "kind": "rule", "rule": { … } } ] }'>${esc(text)}</textarea>
         <div id="valOut">${this.lastValidation?.id === r.id ? this.lastValidation.html : r.diagnostics?.length ? `<div class="warn">${r.diagnostics.map((d) => esc(d)).join('<br>')}</div>` : ''}</div>
       </div>`
   }
 
   private renderRulesTab(): void {
-    const zh = locale.value === 'zh'
     const lib = this.library
     const body = $('#devBody')
     if (!lib) return
@@ -187,8 +183,8 @@ export class ModConsole {
       .join(' ')
     body.innerHTML = `
       <div class="pad">
-        <div class="row"><b>${zh ? '规则库' : 'Rule library'}</b> v${lib.version} · ${lib.base} base · ${lib.patches.length} patches · ${counts}</div>
-        ${lib.patches.map((r) => ruleCard(r)).join('') || `<div class="muted pad">${zh ? '还没有补丁。' : 'No patches yet.'}</div>`}
+        <div class="row"><b>${say3('Rule library', '规则库')}</b> v${lib.version} · ${lib.base} base · ${lib.patches.length} patches · ${counts}</div>
+        ${lib.patches.map((r) => ruleCard(r)).join('') || `<div class="muted pad">${say3('No patches yet.', '还没有补丁。')}</div>`}
       </div>`
     body.querySelectorAll<HTMLButtonElement>('[data-rm]').forEach((b) => (b.onclick = () => this.send.removeRule(b.dataset.rm!)))
   }

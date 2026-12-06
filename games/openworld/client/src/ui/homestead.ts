@@ -14,7 +14,7 @@ import { mountWindow } from '@openworld/runtime/src/ui/components/index.ts'
 
 import type { Frame, ItemInfo } from '@openworld/engine'
 import { COIN, HAVEN_UPGRADES } from '@openworld-game/content'
-import { esc, locale, tx } from '@openworld/runtime/src/ui/common.ts'
+import { esc, locale, tx, say3 } from '@openworld/runtime/src/ui/common.ts'
 import type { GamePanel, PanelContext } from '@openworld/runtime/src/ui/panels.ts'
 import css from './homestead.css?inline'
 import { stockView, type StockView, type WideningState } from './stock.ts'
@@ -100,18 +100,18 @@ class HomesteadPanel implements GamePanel {
           : `<span class="icon" data-icon="need:${esc(n.type)}"></span>`
         return `<div class="hs-need${full ? ' full' : ''}">
           ${slot}
-          <div class="hs-need-mid"><span class="hs-need-name">${esc(tx(n.text))}${live && !full ? `<small>${zh ? '身上' : 'carried'} ${have}</small>` : ''}</span><span class="hs-bar"><i style="width:${pct}%"></i></span></div>
-          <b title="${zh ? '库存 / 所需' : 'in stock / needed'}">${n.stock}/${n.count}</b></div>`
+          <div class="hs-need-mid"><span class="hs-need-name">${esc(tx(n.text))}${live && !full ? `<small>${say3('carried', '身上')} ${have}</small>` : ''}</span><span class="hs-bar"><i style="width:${pct}%"></i></span></div>
+          <b title="${say3('in stock / needed', '库存 / 所需')}">${n.stock}/${n.count}</b></div>`
       }).join('')
-      const req = r.state === 'locked' ? `<span class="hs-req">${r.u.value > 1 && num(f.facts[r.u.fact]) < r.u.value - 1 ? (zh ? '先完成上一级' : 'The one before first') : zh ? `需要土地 ${ROMAN[r.u.land - 1] ?? r.u.land} 级` : `Needs land ${r.u.land}`}</span>` : ''
+      const req = r.state === 'locked' ? `<span class="hs-req">${r.u.value > 1 && num(f.facts[r.u.fact]) < r.u.value - 1 ? (say3('The one before first', '先完成上一级')) : zh ? `需要土地 ${ROMAN[r.u.land - 1] ?? r.u.land} 级` : `Needs land ${r.u.land}`}</span>` : ''
       const act = r.buildable
         ? `<button class="hs-btn go" data-build="${esc(r.u.id)}">${verb[r.u.track]}</button>`
         : live
-          ? `<button class="hs-btn" disabled>${zh ? '库存不够' : 'Not all in stock'}</button>`
+          ? `<button class="hs-btn" disabled>${say3('Not all in stock', '库存不够')}</button>`
           : r.state === 'done' && r.u.map
-            ? `<button class="hs-btn" data-go="${esc(r.u.id)}">${zh ? '前往 ➜' : 'Go ➜'}</button>`
+            ? `<button class="hs-btn" data-go="${esc(r.u.id)}">${say3('Go ➜', '前往 ➜')}</button>`
             : ''
-      const reward = r.u.coins ? `<span class="hs-reward">${zh ? '奖励' : 'Reward'}：<span class="icon" data-icon="need:${COIN}"></span><b>${r.u.coins}</b></span>` : '<span></span>'
+      const reward = r.u.coins ? `<span class="hs-reward">${say3('Reward', '奖励')}：<span class="icon" data-icon="need:${COIN}"></span><b>${r.u.coins}</b></span>` : '<span></span>'
       return `<div class="hs-card ${r.state}${r.buildable ? ' buildable' : ''}">
         <div class="hs-badge">${r.u.track === 'land' ? ROMAN[i] ?? i + 1 : TRACKS.find((t) => t[0] === r.u.track)![3]}</div>
         <div class="hs-main">
@@ -137,15 +137,15 @@ class HomesteadPanel implements GamePanel {
       <div class="tab-body hs-body">
         <div class="hs-left">
           <canvas class="hs-chart" width="220" height="220"></canvas>
-          <div class="hs-level"><span>${zh ? '土地等级' : 'Land'}</span><b>${size}</b><small>/ ${lands}</small></div>
+          <div class="hs-level"><span>${say3('Land', '土地等级')}</span><b>${size}</b><small>/ ${lands}</small></div>
           <div class="hs-pips">${rows.filter((r) => r.u.track === 'land').map((r) => `<i class="${r.state === 'done' ? 'on' : ''}"></i>`).join('')}</div>
-          <div class="hs-stock"><span class="hs-stock-title">${zh ? '领地库存' : 'Stock'}</span><div class="hs-stock-chips">${stockChips}</div></div>
-          <p class="hs-note">${zh ? '材料交给阿尔贝里克存进领地库存：把行囊里的材料拖到卡片的材料槽上，或直接点一下行囊里的材料。库存是同一份：每张卡片看的都是它，建造哪一项就从中取走哪一项要的材料。' : 'Hand materials to Alberic into the stock: drag from the pack onto a card\'s slot, or click a stack in the pack. The stock is one pile: every card counts the same stock, and building one takes what it asks from it.'}</p>
+          <div class="hs-stock"><span class="hs-stock-title">${say3('Stock', '领地库存')}</span><div class="hs-stock-chips">${stockChips}</div></div>
+          <p class="hs-note">${say3('Hand materials to Alberic into the stock: drag from the pack onto a card\'s slot, or click a stack in the pack. The stock is one pile: every card counts the same stock, and building one takes what it asks from it.', '材料交给阿尔贝里克存进领地库存：把行囊里的材料拖到卡片的材料槽上，或直接点一下行囊里的材料。库存是同一份：每张卡片看的都是它，建造哪一项就从中取走哪一项要的材料。')}</p>
         </div>
         <div class="hs-right">
           <div class="cx-tabs hs-tabs">${tabs}</div>
           <div class="hs-track">${cards}</div>
-          <div class="hs-pack"><span class="hs-pack-title">${zh ? '行囊' : 'Pack'}</span><div class="hs-pack-items">${pack || `<span class="muted small">${zh ? '身上没有东西' : 'Nothing carried'}</span>`}</div></div>
+          <div class="hs-pack"><span class="hs-pack-title">${say3('Pack', '行囊')}</span><div class="hs-pack-items">${pack || `<span class="muted small">${say3('Nothing carried', '身上没有东西')}</span>`}</div></div>
         </div>
       </div></div>`
     this.chart(this.host.querySelector<HTMLCanvasElement>('.hs-chart')!, size, lands)
@@ -169,26 +169,26 @@ class HomesteadPanel implements GamePanel {
       const work = residence?.work
       const ready = !!residence?.active && !!residence?.onMap && !!work
       const notice = !residence
-        ? (zh ? '领地经营数据尚未配置。' : 'Residence work data is not configured.')
+        ? (say3('Residence work data is not configured.', '领地经营数据尚未配置。'))
         : !residence.active || !residence.onMap
-          ? (zh ? '你已离开领地；工作总览暂停，返回后重新读取。' : 'Away from the Held Ground. The work overview is paused and will refresh when you return.')
+          ? (say3('Away from the Held Ground. The work overview is paused and will refresh when you return.', '你已离开领地；工作总览暂停，返回后重新读取。'))
           : !work
-            ? (zh ? '此领地尚未配置实时经营数据。' : 'Live work data is not configured for this residence.')
+            ? (say3('Live work data is not configured for this residence.', '此领地尚未配置实时经营数据。'))
             : ''
       const metrics = ready ? [
-        work.crops && `<section class="hs-overview-card"><h3>${zh ? '作物' : 'Crops'}</h3><div class="hs-stats">${stat(zh ? '在地作物' : 'Planted', work.crops.total)}${stat(zh ? '成熟可收' : 'Ready', work.crops.ripe)}${stat(zh ? '待浇水' : 'Needs water', work.crops.needsWater)}</div></section>`,
-        work.livestock && `<section class="hs-overview-card"><h3>${zh ? '牲畜' : 'Livestock'}</h3><div class="hs-stats">${stat(zh ? '在地牲畜' : 'Kept', work.livestock.total)}${stat(zh ? '待喂养' : 'Needs feed', work.livestock.unfed)}${stat(zh ? '可挤奶' : 'Ready to milk', work.livestock.milkable)}</div></section>`,
-        `<section class="hs-overview-card"><h3>${zh ? '地面收集物' : 'Loose goods'}</h3><div class="hs-stats">${stat(zh ? '待拾鸡蛋' : 'Eggs to gather', work.groundEggs)}</div></section>`,
+        work.crops && `<section class="hs-overview-card"><h3>${say3('Crops', '作物')}</h3><div class="hs-stats">${stat(say3('Planted', '在地作物'), work.crops.total)}${stat(say3('Ready', '成熟可收'), work.crops.ripe)}${stat(say3('Needs water', '待浇水'), work.crops.needsWater)}</div></section>`,
+        work.livestock && `<section class="hs-overview-card"><h3>${say3('Livestock', '牲畜')}</h3><div class="hs-stats">${stat(say3('Kept', '在地牲畜'), work.livestock.total)}${stat(say3('Needs feed', '待喂养'), work.livestock.unfed)}${stat(say3('Ready to milk', '可挤奶'), work.livestock.milkable)}</div></section>`,
+        `<section class="hs-overview-card"><h3>${say3('Loose goods', '地面收集物')}</h3><div class="hs-stats">${stat(say3('Eggs to gather', '待拾鸡蛋'), work.groundEggs)}</div></section>`,
       ].filter((html): html is string => !!html).join('') : ''
       const warehouses = ready ? (work.warehouses ?? []).map((box) => `<article class="hs-warehouse">
-        <div class="hs-warehouse-head"><b>${esc(tx(box.name))}</b><span>${box.usedSlots}/${box.capacity ?? '—'} ${zh ? '格' : 'slots'}</span></div>
-        <p>${box.contents.length ? box.contents.map((item) => `${esc(tx(item.name))} ×${item.count}`).join(' · ') : (zh ? '空' : 'Empty')}</p>
+        <div class="hs-warehouse-head"><b>${esc(tx(box.name))}</b><span>${box.usedSlots}/${box.capacity ?? '—'} ${say3('slots', '格')}</span></div>
+        <p>${box.contents.length ? box.contents.map((item) => `${esc(tx(item.name))} ×${item.count}`).join(' · ') : (say3('Empty', '空'))}</p>
       </article>`).join('') : ''
       body = `<div class="hs-overview">
         ${notice ? `<p class="hs-alert">${esc(notice)}</p>` : ''}
         ${metrics ? `<div class="hs-overview-grid">${metrics}</div>` : ''}
-        ${ready ? `<section class="hs-overview-card hs-storage"><h3>${zh ? '实体仓库与箱子' : 'Actual storage containers'}</h3>${warehouses || `<p class="muted">${zh ? '没有可用容器。' : 'No eligible containers.'}</p>`}</section>` : ''}
-        ${ready ? `<p class="hs-note">${zh ? '领地库存账仅用于扩建材料；上方容器显示的是实体物资。作物、牲畜与鸡蛋只统计地面对象，不含箱内物品。' : 'The building stock ledger is for upgrade materials. Containers above show real contents. Crop, livestock and egg counts include only objects on the ground, never contents inside a container.'}</p>` : ''}
+        ${ready ? `<section class="hs-overview-card hs-storage"><h3>${say3('Actual storage containers', '实体仓库与箱子')}</h3>${warehouses || `<p class="muted">${say3('No eligible containers.', '没有可用容器。')}</p>`}</section>` : ''}
+        ${ready ? `<p class="hs-note">${say3('The building stock ledger is for upgrade materials. Containers above show real contents. Crop, livestock and egg counts include only objects on the ground, never contents inside a container.', '领地库存账仅用于扩建材料；上方容器显示的是实体物资。作物、牲畜与鸡蛋只统计地面对象，不含箱内物品。')}</p>` : ''}
       </div>`
     } else {
       const residents = residence?.residents ?? []
@@ -196,21 +196,21 @@ class HomesteadPanel implements GamePanel {
       const beds = residence?.beds
       const bedNumbers = new Map((beds?.slots ?? []).map((bed, i) => [bed.anchor, i + 1]))
       const residentRows = !residence
-        ? `<li class="muted">${zh ? '居民数据尚未配置。' : 'Resident data is not configured.'}</li>`
+        ? `<li class="muted">${say3('Resident data is not configured.', '居民数据尚未配置。')}</li>`
         : residents.length
         ? residents.map((person) => {
           const bed = bedNumbers.get(person.slot)
-          const location = bed ? (zh ? `床位 ${bed}` : `Bed ${bed}`) : (zh ? '床位信息暂缺' : 'Bed not listed')
+          const location = bed ? (zh ? `床位 ${bed}` : `Bed ${bed}`) : (say3('Bed not listed', '床位信息暂缺'))
           return `<li><b>${esc(tx(person.name))}</b><span>${location}</span></li>`
         }).join('')
-        : `<li class="muted">${zh ? '暂无已入住居民。' : 'No residents have moved in.'}</li>`
+        : `<li class="muted">${say3('No residents have moved in.', '暂无已入住居民。')}</li>`
       const bedRows = !residence
-        ? `<li class="muted">${zh ? '床位数据尚未配置。' : 'Bed data is not configured.'}</li>`
+        ? `<li class="muted">${say3('Bed data is not configured.', '床位数据尚未配置。')}</li>`
         : beds?.slots.length
-        ? beds.slots.map((bed, i) => `<li><b>${zh ? `床位 ${i + 1}` : `Bed ${i + 1}`}</b><span>${bed.resident ? esc(names.get(bed.resident) ?? bed.resident) : (zh ? '空床' : 'Available')}</span></li>`).join('')
-        : `<li class="muted">${zh ? '暂无开放床位。' : 'No open beds yet.'}</li>`
+        ? beds.slots.map((bed, i) => `<li><b>${zh ? `床位 ${i + 1}` : `Bed ${i + 1}`}</b><span>${bed.resident ? esc(names.get(bed.resident) ?? bed.resident) : (say3('Available', '空床'))}</span></li>`).join('')
+        : `<li class="muted">${say3('No open beds yet.', '暂无开放床位。')}</li>`
       const schedule = !residence
-        ? (zh ? '领地居民与床位信息不可用。' : 'Residence data is unavailable.')
+        ? (say3('Residence data is unavailable.', '领地居民与床位信息不可用。'))
         : zh
           ? '居民按现有昼夜作息生活：21:00–07:00休息，白天活动。只有你在领地且时钟运行时岗位才会推进；关闭此面板才能继续时间。离开领地期间岗位暂停。'
           : 'Residents keep their current routine and sleep from 21:00 to 07:00. Work advances only while you are on the Held Ground and the clock runs; close this panel to let time pass. Orders pause while you are away.'
@@ -226,8 +226,8 @@ class HomesteadPanel implements GamePanel {
         authoritative: claimListAuthoritative,
         claimableIds: new Set(claimableAnimals.map((animal) => animal.id)),
       }).selectedAnimalId
-      const status = (value: string) => ({ working: zh ? '工作中' : 'Working', paused: zh ? '已暂停' : 'Paused', revoked: zh ? '已撤销' : 'Revoked', recovery: zh ? '待取回' : 'Recovery needed' }[value] ?? value)
-      const workKind = (value: 'harvest' | 'feed') => value === 'feed' ? (zh ? '喂养员' : 'Feeder') : (zh ? '手工采收员' : 'Hand harvester')
+      const status = (value: string) => ({ working: say3('Working', '工作中'), paused: say3('Paused', '已暂停'), revoked: say3('Revoked', '已撤销'), recovery: say3('Recovery needed', '待取回') }[value] ?? value)
+      const workKind = (value: 'harvest' | 'feed') => value === 'feed' ? (say3('Feeder', '喂养员')) : (say3('Hand harvester', '手工采收员'))
       const workRows = residents.map((person) => {
         const order = person.order
         let draft = this.workDrafts.get(person.id)
@@ -259,47 +259,47 @@ class HomesteadPanel implements GamePanel {
         const assignedCells = order?.cells.map((cell) => {
           const key = `${cell.x},${cell.y}`
           return groundVisible && !targetKeys.has(key)
-            ? `${zh ? '已授权田块' : 'Authorized plot'} (${cell.x}, ${cell.y})${zh ? '，当前空田' : ' · currently empty'}`
+            ? `${say3('Authorized plot', '已授权田块')} (${cell.x}, ${cell.y})${say3(' · currently empty', '，当前空田')}`
             : `(${cell.x}, ${cell.y})`
         }).join(' · ')
         const animalsById = new Map(animals.map((animal) => [animal.id, animal]))
         const assignedAnimals = (order?.animalIds ?? []).map((id) => {
           const animal = animalsById.get(id)
           return animal
-            ? `${tx(animal.name)} · (${animal.x}, ${animal.y}) · ${animal.fed ? (zh ? '已饱食' : 'Fed') : (zh ? '待喂养' : 'Needs feed')}${animal.selectable ? '' : ` · ${zh ? '当前不可委任' : 'currently unavailable'}`}`
+            ? `${tx(animal.name)} · (${animal.x}, ${animal.y}) · ${animal.fed ? (say3('Fed', '已饱食')) : (say3('Needs feed', '待喂养'))}${animal.selectable ? '' : ` · ${say3('currently unavailable', '当前不可委任')}`}`
             : undefined
         }).filter((label): label is string => !!label)
         const unavailableAssignedAnimals = (order?.animalIds ?? []).filter((id) => !animalsById.has(id)).length
-        if (unavailableAssignedAnimals) assignedAnimals.push(`${zh ? '原授权动物暂不可用' : 'Previously authorized animal unavailable'}${unavailableAssignedAnimals > 1 ? ` ×${unavailableAssignedAnimals}` : ''}`)
+        if (unavailableAssignedAnimals) assignedAnimals.push(`${say3('Previously authorized animal unavailable', '原授权动物暂不可用')}${unavailableAssignedAnimals > 1 ? ` ×${unavailableAssignedAnimals}` : ''}`)
         const assignedWarehouse = warehouses.find((box) => box.id === order?.warehouse)
         const editable = !!person.eligible && !!residence?.active && !!residence.onMap && (!order || (!!draft.editing && !['revoked', 'recovery'].includes(order.status)))
         const plotOptions = [
-          ...targetList.map((target) => `<label><input type="checkbox" data-work-cell="${esc(person.id)}" value="${target.x},${target.y}" ${draft!.cells.has(`${target.x},${target.y}`) ? 'checked' : ''}> (${target.x}, ${target.y}) · ${esc(tx(target.name))}${target.ripe ? (zh ? ' · 成熟' : ' · ripe') : ''}</label>`),
+          ...targetList.map((target) => `<label><input type="checkbox" data-work-cell="${esc(person.id)}" value="${target.x},${target.y}" ${draft!.cells.has(`${target.x},${target.y}`) ? 'checked' : ''}> (${target.x}, ${target.y}) · ${esc(tx(target.name))}${target.ripe ? (say3(' · ripe', ' · 成熟')) : ''}</label>`),
           ...(order?.kind === 'harvest' ? order.cells : []).filter((cell) => !targetKeys.has(`${cell.x},${cell.y}`)).map((cell) => `<label class="muted"><input type="checkbox" data-work-cell="${esc(person.id)}" value="${cell.x},${cell.y}" ${draft!.cells.has(`${cell.x},${cell.y}`) ? 'checked' : ''}> ${zh ? `已授权田块 (${cell.x}, ${cell.y})，当前空田` : `Authorized plot (${cell.x}, ${cell.y}) · currently empty`}</label>`),
         ].join('')
         const ownerLabel = (animal: typeof animals[number]) => {
-          const label = { mine: zh ? '玩家所有' : 'Player-owned', ours: zh ? '领地所有' : 'Held Ground-owned', nobody: zh ? '无归属，不可委任' : 'Unowned · unavailable', another: zh ? '他人所有，不可委任' : 'Owned by someone else · unavailable' }[animal.owner]
+          const label = { mine: say3('Player-owned', '玩家所有'), ours: say3('Held Ground-owned', '领地所有'), nobody: say3('Unowned · unavailable', '无归属，不可委任'), another: say3('Owned by someone else · unavailable', '他人所有，不可委任') }[animal.owner]
           return !animal.selectable && (animal.owner === 'mine' || animal.owner === 'ours')
-            ? `${label} · ${zh ? '当前不可委任' : 'unavailable for assignment'}`
+            ? `${label} · ${say3('unavailable for assignment', '当前不可委任')}`
             : label
         }
-        const animalOptions = animals.map((animal) => `<label class="${animal.selectable ? '' : 'muted'}"><input type="checkbox" data-work-animal="${esc(person.id)}" value="${esc(animal.id)}" ${draft!.animalIds.has(animal.id) ? 'checked' : ''} ${animal.selectable ? '' : 'disabled'}> ${esc(tx(animal.name))} · (${animal.x}, ${animal.y}) · ${animal.fed ? (zh ? '已饱食' : 'Fed') : (zh ? '待喂养' : 'Needs feed')} · ${esc(ownerLabel(animal))}</label>`).join('')
+        const animalOptions = animals.map((animal) => `<label class="${animal.selectable ? '' : 'muted'}"><input type="checkbox" data-work-animal="${esc(person.id)}" value="${esc(animal.id)}" ${draft!.animalIds.has(animal.id) ? 'checked' : ''} ${animal.selectable ? '' : 'disabled'}> ${esc(tx(animal.name))} · (${animal.x}, ${animal.y}) · ${animal.fed ? (say3('Fed', '已饱食')) : (say3('Needs feed', '待喂养'))} · ${esc(ownerLabel(animal))}</label>`).join('')
         const validWarehouse = warehouses.some((box) => box.id === draft!.warehouse && box.selectable)
         const validCells = [...draft.cells].some((key) => targetKeys.has(key) || orderKeys.has(key))
         const validAnimals = draft.animalIds.size > 0 && [...draft.animalIds].every((id) => selectableAnimalIds.has(id))
         const validTargets = draft.kind === 'harvest' ? validCells : validAnimals
         const hasCargo = !!order && (order.cargo.length > 0 || !!order.pendingAnimalId)
         const changesWithCargo = !!order && hasCargo && residentWorkDraftDiffersFromOrder(draft, order)
-        const editWarning = `${unavailableWarehouse ? `<p class="hs-alert">${zh ? '所选仓库已消失、上锁或不可用；请重新选择仓库。' : 'The selected warehouse is missing, locked, or unavailable. Choose another.'}</p>` : ''}${removedDraftCell ? `<p class="hs-alert">${zh ? '有未确认的田块已不再可授权，已从草稿移除。' : 'A draft plot is no longer available and was removed.'}</p>` : ''}${removedDraftAnimal ? `<p class="hs-alert">${zh ? '有已消失或不再归领地所有的动物，已从未确认草稿移除。' : 'A missing or no-longer-owned animal was removed from the draft.'}</p>` : ''}${changesWithCargo ? `<p class="hs-alert">${zh ? '岗位物资仍在途中；请先继续送回仓库或撤销后取回，再更换岗位、仓库或授权对象。' : 'Work cargo is still in transit. Return or recover it before changing the job, warehouse, or authorized targets.'}</p>` : ''}`
-        const cropPicker = `<div class="hs-work-plots"><b>${zh ? '授权田块（按格子）' : 'Authorized plots (by cell)'}</b>${plotOptions || `<span class="muted">${zh ? (order?.kind === 'harvest' ? '原授权田块已空；新种下作物后也可再授权。' : '当前没有可授权作物；种下作物后再委派。') : (order?.kind === 'harvest' ? 'Existing plots are empty; authorize newly planted crops here.' : 'No crops to authorize yet; plant crops before assigning.')}</span>`}</div><small>${zh ? '按原手采规则：基础 1 份作物，居民自身的采收特长可增加产量，另返 1 粒种子；不使用镰刀，不播种或施肥。没有成熟作物时，若仓库里有水桶，居民会照看这些田块：到水边装水，给待浇水的作物浇水，浇完把桶放回。' : 'Original hand-pick yield: base 1 crop; the resident’s own harvest skill may add yield, plus 1 returned seed. No sickle, sowing or fertilizing. When nothing is ripe and a bucket is in the warehouse, the resident tends these plots: fills it at water, waters what is dry, and puts it back.'}</small>`
-        const animalPicker = `<div class="hs-work-plots hs-work-animals"><b>${zh ? '授权动物（默认不勾选）' : 'Authorized animals (none by default)'}</b>${animalOptions || `<span class="muted">${zh ? '当前没有可显示的领地牲畜。' : 'No livestock is currently listed for this residence.'}</span>`}</div><small>${zh ? '每只动物每次消耗仓库中 1 份真实饲料。已饱食的自家动物仍保留授权，只在未饱食时取料；正常喂食可能触发繁殖，不会自动挤奶或出售鸡蛋。' : 'Each animal uses one real feed item from the warehouse per feeding. Fed owned animals may stay authorized and are fed only when hungry; normal feeding may trigger breeding. No automatic milking or egg sales.'}</small>`
-        const selectors = editable ? `<div class="hs-work-select">${editWarning}<label>${zh ? '岗位' : 'Job'} <select data-work-kind="${esc(person.id)}"><option value="harvest" ${draft.kind === 'harvest' ? 'selected' : ''}>${zh ? '手工采收员' : 'Hand harvester'}</option><option value="feed" ${draft.kind === 'feed' ? 'selected' : ''}>${zh ? '喂养员' : 'Feeder'}</option></select></label><label>${zh ? '实体仓库' : 'Real warehouse'} <select data-work-warehouse="${esc(person.id)}"><option value="">${zh ? '请选择仓库' : 'Choose a warehouse'}</option>${warehouses.map((box) => `<option value="${esc(box.id)}" ${box.id === draft!.warehouse ? 'selected' : ''} ${box.selectable ? '' : 'disabled'}>${esc(tx(box.name))} · (${box.x}, ${box.y})${box.selectable ? '' : ` — ${esc(tx(box.unavailableReason!))}`}</option>`).join('')}</select></label>
+        const editWarning = `${unavailableWarehouse ? `<p class="hs-alert">${say3('The selected warehouse is missing, locked, or unavailable. Choose another.', '所选仓库已消失、上锁或不可用；请重新选择仓库。')}</p>` : ''}${removedDraftCell ? `<p class="hs-alert">${say3('A draft plot is no longer available and was removed.', '有未确认的田块已不再可授权，已从草稿移除。')}</p>` : ''}${removedDraftAnimal ? `<p class="hs-alert">${say3('A missing or no-longer-owned animal was removed from the draft.', '有已消失或不再归领地所有的动物，已从未确认草稿移除。')}</p>` : ''}${changesWithCargo ? `<p class="hs-alert">${say3('Work cargo is still in transit. Return or recover it before changing the job, warehouse, or authorized targets.', '岗位物资仍在途中；请先继续送回仓库或撤销后取回，再更换岗位、仓库或授权对象。')}</p>` : ''}`
+        const cropPicker = `<div class="hs-work-plots"><b>${say3('Authorized plots (by cell)', '授权田块（按格子）')}</b>${plotOptions || `<span class="muted">${zh ? (order?.kind === 'harvest' ? '原授权田块已空；新种下作物后也可再授权。' : '当前没有可授权作物；种下作物后再委派。') : (order?.kind === 'harvest' ? 'Existing plots are empty; authorize newly planted crops here.' : 'No crops to authorize yet; plant crops before assigning.')}</span>`}</div><small>${say3('Original hand-pick yield: base 1 crop; the resident’s own harvest skill may add yield, plus 1 returned seed. No sickle, sowing or fertilizing. When nothing is ripe and a bucket is in the warehouse, the resident tends these plots: fills it at water, waters what is dry, and puts it back.', '按原手采规则：基础 1 份作物，居民自身的采收特长可增加产量，另返 1 粒种子；不使用镰刀，不播种或施肥。没有成熟作物时，若仓库里有水桶，居民会照看这些田块：到水边装水，给待浇水的作物浇水，浇完把桶放回。')}</small>`
+        const animalPicker = `<div class="hs-work-plots hs-work-animals"><b>${say3('Authorized animals (none by default)', '授权动物（默认不勾选）')}</b>${animalOptions || `<span class="muted">${say3('No livestock is currently listed for this residence.', '当前没有可显示的领地牲畜。')}</span>`}</div><small>${say3('Each animal uses one real feed item from the warehouse per feeding. Fed owned animals may stay authorized and are fed only when hungry; normal feeding may trigger breeding. No automatic milking or egg sales.', '每只动物每次消耗仓库中 1 份真实饲料。已饱食的自家动物仍保留授权，只在未饱食时取料；正常喂食可能触发繁殖，不会自动挤奶或出售鸡蛋。')}</small>`
+        const selectors = editable ? `<div class="hs-work-select">${editWarning}<label>${say3('Job', '岗位')} <select data-work-kind="${esc(person.id)}"><option value="harvest" ${draft.kind === 'harvest' ? 'selected' : ''}>${say3('Hand harvester', '手工采收员')}</option><option value="feed" ${draft.kind === 'feed' ? 'selected' : ''}>${say3('Feeder', '喂养员')}</option></select></label><label>${say3('Real warehouse', '实体仓库')} <select data-work-warehouse="${esc(person.id)}"><option value="">${say3('Choose a warehouse', '请选择仓库')}</option>${warehouses.map((box) => `<option value="${esc(box.id)}" ${box.id === draft!.warehouse ? 'selected' : ''} ${box.selectable ? '' : 'disabled'}>${esc(tx(box.name))} · (${box.x}, ${box.y})${box.selectable ? '' : ` — ${esc(tx(box.unavailableReason!))}`}</option>`).join('')}</select></label>
           ${draft.kind === 'harvest' ? cropPicker : animalPicker}
-          <button class="hs-btn go" data-work-assign="${esc(person.id)}" ${!validWarehouse || !validTargets || changesWithCargo ? 'disabled' : ''}>${zh ? (order ? '保存岗位配置' : `委派${workKind(draft.kind)}`) : (order ? 'Save work assignment' : `Assign ${workKind(draft.kind).toLowerCase()}`)}</button>${order ? `<button class="hs-btn" data-work-edit="${esc(person.id)}" data-edit="cancel">${zh ? '取消修改' : 'Cancel changes'}</button>` : ''}</div>` : ''
+          <button class="hs-btn go" data-work-assign="${esc(person.id)}" ${!validWarehouse || !validTargets || changesWithCargo ? 'disabled' : ''}>${zh ? (order ? '保存岗位配置' : `委派${workKind(draft.kind)}`) : (order ? 'Save work assignment' : `Assign ${workKind(draft.kind).toLowerCase()}`)}</button>${order ? `<button class="hs-btn" data-work-edit="${esc(person.id)}" data-edit="cancel">${say3('Cancel changes', '取消修改')}</button>` : ''}</div>` : ''
         const orderTargets = order?.kind === 'feed'
-          ? `${zh ? '授权动物' : 'Authorized animals'}: ${esc(assignedAnimals.join(' · ') || '—')}`
-          : `${zh ? '授权田块' : 'Authorized plots'}: ${esc(assignedCells || '—')}`
-        const controls = order ? `<div class="hs-work-current"><b>${esc(workKind(order.kind))} · ${esc(status(order.status))}</b>${assignedWarehouse ? `<span>${esc(tx(assignedWarehouse.name))} · (${assignedWarehouse.x}, ${assignedWarehouse.y})</span>` : `<span>${zh ? '指定仓库当前不可用' : 'Selected warehouse is unavailable'}</span>`}<span>${orderTargets}</span>${order.blockedReason ? `<p class="hs-alert">${esc(tx(order.blockedReason))}</p>` : ''}${cargoLabel ? `<p>${zh ? '在途任务物资' : 'Task cargo'}: ${cargoLabel}</p>` : ''}<div class="hs-work-buttons">${order.status === 'working' ? `<button class="hs-btn" data-work-op="pause" data-worker="${esc(person.id)}">${zh ? '暂停' : 'Pause'}</button>` : order.status === 'paused' ? `<button class="hs-btn go" data-work-op="resume" data-worker="${esc(person.id)}">${zh ? '继续' : 'Resume'}</button>` : ''}${!draft.editing && person.eligible && !['revoked', 'recovery'].includes(order.status) ? `<button class="hs-btn" data-work-edit="${esc(person.id)}" data-edit="start">${zh ? '修改配置' : 'Change assignment'}</button>` : ''}<button class="hs-btn" data-work-op="revoke" data-worker="${esc(person.id)}">${zh ? '撤销岗位' : 'Revoke'}</button>${order.cargo.length ? `<button class="hs-btn" data-work-op="drop" data-worker="${esc(person.id)}">${zh ? '放下任务物资供取回' : 'Put task cargo down for recovery'}</button>` : ''}</div>${draft.editing ? selectors : ''}</div>` : person.eligible ? selectors : `<p class="muted">${esc(tx(person.eligibilityReason ?? { en: 'Not eligible for a work order.', zh: '目前不符合岗位条件。' }))}</p>`
+          ? `${say3('Authorized animals', '授权动物')}: ${esc(assignedAnimals.join(' · ') || '—')}`
+          : `${say3('Authorized plots', '授权田块')}: ${esc(assignedCells || '—')}`
+        const controls = order ? `<div class="hs-work-current"><b>${esc(workKind(order.kind))} · ${esc(status(order.status))}</b>${assignedWarehouse ? `<span>${esc(tx(assignedWarehouse.name))} · (${assignedWarehouse.x}, ${assignedWarehouse.y})</span>` : `<span>${say3('Selected warehouse is unavailable', '指定仓库当前不可用')}</span>`}<span>${orderTargets}</span>${order.blockedReason ? `<p class="hs-alert">${esc(tx(order.blockedReason))}</p>` : ''}${cargoLabel ? `<p>${say3('Task cargo', '在途任务物资')}: ${cargoLabel}</p>` : ''}<div class="hs-work-buttons">${order.status === 'working' ? `<button class="hs-btn" data-work-op="pause" data-worker="${esc(person.id)}">${say3('Pause', '暂停')}</button>` : order.status === 'paused' ? `<button class="hs-btn go" data-work-op="resume" data-worker="${esc(person.id)}">${say3('Resume', '继续')}</button>` : ''}${!draft.editing && person.eligible && !['revoked', 'recovery'].includes(order.status) ? `<button class="hs-btn" data-work-edit="${esc(person.id)}" data-edit="start">${say3('Change assignment', '修改配置')}</button>` : ''}<button class="hs-btn" data-work-op="revoke" data-worker="${esc(person.id)}">${say3('Revoke', '撤销岗位')}</button>${order.cargo.length ? `<button class="hs-btn" data-work-op="drop" data-worker="${esc(person.id)}">${say3('Put task cargo down for recovery', '放下任务物资供取回')}</button>` : ''}</div>${draft.editing ? selectors : ''}</div>` : person.eligible ? selectors : `<p class="muted">${esc(tx(person.eligibilityReason ?? { en: 'Not eligible for a work order.', zh: '目前不符合岗位条件。' }))}</p>`
         return `<li class="hs-resident-work"><div><b>${esc(tx(person.name))}</b><span>${zh ? `床位 ${bedNumbers.get(person.slot) ?? '—'}` : `Bed ${bedNumbers.get(person.slot) ?? '—'}`}</span></div>${controls}</li>`
       }).join('')
       const recoveries = (residence?.recoveries ?? []).map((recovery) => {
@@ -310,28 +310,28 @@ class HomesteadPanel implements GamePanel {
           else items.set(item.type, { name: item.name, count: 1 })
         }
         const list = [...items.values()].map((item) => `${esc(tx(item.name))} ×${item.count}`).join(' · ')
-        return `<li class="hs-resident-work"><div><b>${esc(tx(recovery.name))}</b><span>${status(recovery.status)} · (${recovery.x}, ${recovery.y})</span><small>${zh ? '物资将放在该居民/遗体脚边' : 'Cargo will be placed at this resident/body’s feet'}</small><span>${list}</span>${recovery.blockedReason ? `<p>${esc(tx(recovery.blockedReason))}</p>` : ''}</div><button class="hs-btn" data-work-op="drop" data-worker="${esc(recovery.id)}">${zh ? '放下任务物资供取回' : 'Put task cargo down for recovery'}</button></li>`
+        return `<li class="hs-resident-work"><div><b>${esc(tx(recovery.name))}</b><span>${status(recovery.status)} · (${recovery.x}, ${recovery.y})</span><small>${say3('Cargo will be placed at this resident/body’s feet', '物资将放在该居民/遗体脚边')}</small><span>${list}</span>${recovery.blockedReason ? `<p>${esc(tx(recovery.blockedReason))}</p>` : ''}</div><button class="hs-btn" data-work-op="drop" data-worker="${esc(recovery.id)}">${say3('Put task cargo down for recovery', '放下任务物资供取回')}</button></li>`
       }).join('')
       const claimRows = claimListAuthoritative
         ? claimableAnimals.map((animal) => {
           const selected = this.pendingAnimalClaimId === animal.id
           const control = selected
-            ? `<span>${zh ? `确定认领“${esc(tx(animal.name))}”吗？之后可在喂养岗位中手动授权。` : `Claim “${esc(tx(animal.name))}”? You can authorize it for feeding manually afterward.`}</span><div class="hs-work-buttons"><button class="hs-btn go" data-animal-claim-confirm="${esc(animal.id)}">${zh ? '确认认领' : 'Confirm claim'}</button><button class="hs-btn" data-animal-claim-cancel>${zh ? '取消' : 'Cancel'}</button></div>`
-            : `<button class="hs-btn" data-animal-claim="${esc(animal.id)}">${zh ? '认领…' : 'Claim…'}</button>`
-          return `<li class="hs-resident-work"><div><b>${esc(tx(animal.name))}</b><span>(${animal.x}, ${animal.y}) · ${animal.fed ? (zh ? '已饱食' : 'Fed') : (zh ? '待喂养' : 'Needs feed')}</span></div>${control}</li>`
+            ? `<span>${zh ? `确定认领“${esc(tx(animal.name))}”吗？之后可在喂养岗位中手动授权。` : `Claim “${esc(tx(animal.name))}”? You can authorize it for feeding manually afterward.`}</span><div class="hs-work-buttons"><button class="hs-btn go" data-animal-claim-confirm="${esc(animal.id)}">${say3('Confirm claim', '确认认领')}</button><button class="hs-btn" data-animal-claim-cancel>${say3('Cancel', '取消')}</button></div>`
+            : `<button class="hs-btn" data-animal-claim="${esc(animal.id)}">${say3('Claim…', '认领…')}</button>`
+          return `<li class="hs-resident-work"><div><b>${esc(tx(animal.name))}</b><span>(${animal.x}, ${animal.y}) · ${animal.fed ? (say3('Fed', '已饱食')) : (say3('Needs feed', '待喂养'))}</span></div>${control}</li>`
         }).join('')
         : `<li class="muted">${zh ? (!residence?.onMap ? '在领地地图上时才能查看可认领动物。' : '领地牲畜列表当前不可用。') : (!residence?.onMap ? 'Claimable animals are listed while you are on the residence map.' : 'The residence livestock list is unavailable.')}</li>`
-      const claimSection = residence ? `<section class="hs-overview-card hs-work-orders"><h3>${zh ? '无主家畜认领' : 'Claim unowned livestock'}</h3><p class="hs-note">${zh ? '逐只认领；认领不会自动授权给喂养员，请之后在居民岗位中手动选择。' : 'Claim animals individually. Claiming does not authorize a feeder; select the animal in a resident work order afterward.'}</p><ul class="hs-list">${claimRows || `<li class="muted">${zh ? '当前没有可认领的无主家畜。' : 'No unowned livestock is currently available to claim.'}</li>`}</ul></section>` : ''
+      const claimSection = residence ? `<section class="hs-overview-card hs-work-orders"><h3>${say3('Claim unowned livestock', '无主家畜认领')}</h3><p class="hs-note">${say3('Claim animals individually. Claiming does not authorize a feeder; select the animal in a resident work order afterward.', '逐只认领；认领不会自动授权给喂养员，请之后在居民岗位中手动选择。')}</p><ul class="hs-list">${claimRows || `<li class="muted">${say3('No unowned livestock is currently available to claim.', '当前没有可认领的无主家畜。')}</li>`}</ul></section>` : ''
       body = `<div class="hs-overview hs-residents">
-        ${residence ? '' : `<p class="hs-alert">${zh ? '领地居民数据尚未配置。' : 'Residence data is not configured.'}</p>`}
+        ${residence ? '' : `<p class="hs-alert">${say3('Residence data is not configured.', '领地居民数据尚未配置。')}</p>`}
         <div class="hs-overview-grid">
           <section class="hs-overview-card"><h3>${zh ? (residence ? `居民 · ${residents.length}` : '居民') : (residence ? `Residents · ${residents.length}` : 'Residents')}</h3><ul class="hs-list">${residentRows}</ul></section>
-          <section class="hs-overview-card"><h3>${zh ? '床位' : 'Beds'}</h3><div class="hs-stats">${stat(zh ? '总数' : 'Total', beds?.total)}${stat(zh ? '已入住' : 'Occupied', beds?.occupied)}${stat(zh ? '空床' : 'Available', beds?.empty)}</div><ul class="hs-list">${bedRows}</ul></section>
+          <section class="hs-overview-card"><h3>${say3('Beds', '床位')}</h3><div class="hs-stats">${stat(say3('Total', '总数'), beds?.total)}${stat(say3('Occupied', '已入住'), beds?.occupied)}${stat(say3('Available', '空床'), beds?.empty)}</div><ul class="hs-list">${bedRows}</ul></section>
         </div>
         <p class="hs-note">${esc(schedule)}</p>
-        <section class="hs-overview-card hs-work-orders"><h3>${zh ? '居民岗位' : 'Resident work assignments'}</h3>${!residence?.active || !residence.onMap ? `<p class="hs-alert">${zh ? '你不在领地；岗位暂停。' : 'You are away; work orders are paused.'}</p>` : ''}<ul class="hs-list">${workRows || `<li class="muted">${zh ? '暂无已入住居民。' : 'No residents have moved in.'}</li>`}</ul></section>
+        <section class="hs-overview-card hs-work-orders"><h3>${say3('Resident work assignments', '居民岗位')}</h3>${!residence?.active || !residence.onMap ? `<p class="hs-alert">${say3('You are away; work orders are paused.', '你不在领地；岗位暂停。')}</p>` : ''}<ul class="hs-list">${workRows || `<li class="muted">${say3('No residents have moved in.', '暂无已入住居民。')}</li>`}</ul></section>
         ${claimSection}
-        ${recoveries ? `<section class="hs-overview-card hs-work-orders"><h3>${zh ? '待取回的岗位物资' : 'Recoverable work cargo'}</h3><ul class="hs-list">${recoveries}</ul></section>` : ''}
+        ${recoveries ? `<section class="hs-overview-card hs-work-orders"><h3>${say3('Recoverable work cargo', '待取回的岗位物资')}</h3><ul class="hs-list">${recoveries}</ul></section>` : ''}
       </div>`
     }
     this.host.innerHTML = `<div class="sheet wood hs-sheet">

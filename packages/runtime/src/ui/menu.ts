@@ -871,10 +871,9 @@ export class Menu {
           return
         }
         if (this.picked !== undefined) (this.clearPicked(), this.render())
-        const zh = locale.value === 'zh'
         // a worn piece alone in its slot comes off; otherwise one (another of the stack) goes on
         const off = !!s.worn && s.count === 1
-        const wear: [string, () => void][] = !s.item.props.slot ? [] : [[off ? (zh ? '卸下' : 'Take off') : s.item.props.slot === 'arm' ? (zh ? '装备到副手' : 'Wear in the off hand') : s.item.props.slot === 'weapon' ? (zh ? '装备到主手' : 'Ready in the main hand') : (zh ? '装备' : 'Wear'), () => this.send.wear(s.item.id, !off)]]
+        const wear: [string, () => void][] = !s.item.props.slot ? [] : [[off ? (say3('Take off', '卸下')) : s.item.props.slot === 'arm' ? (say3('Wear in the off hand', '装备到副手')) : s.item.props.slot === 'weapon' ? (say3('Ready in the main hand', '装备到主手')) : (say3('Wear', '装备')), () => this.send.wear(s.item.id, !off)]]
         this.contextMenu(e.clientX, e.clientY, s.item.id, [...wear, [t('dropHere'), () => this.send.drop(i, true, { item: s.item.id, count: s.count, sourceCount: s.count })]])
       }
     })
@@ -1131,11 +1130,10 @@ export class Menu {
       return `<div class="slot${i >= cap ? ' off' : ''}" ${s ? `data-c="${s[0].id}" data-item="${s[0].id}"` : ''}>${s ? `<div class="icon" data-icon="${s[0].id}"></div>${itemBadgeHtml(s[0])}${s.length > 1 ? `<span class="count">${s.length}</span>` : ''}` : ''}</div>`
     })
     const bag = f.player.slots
-    const zh = locale.value === 'zh'
-    const action = moving?.from === 'bag' ? (zh ? '正在存放' : 'Storing') : (zh ? '正在取出' : 'Taking')
+    const action = moving?.from === 'bag' ? (say3('Storing', '正在存放')) : (say3('Taking', '正在取出'))
     const hint = moving
-      ? `${action}… ${moving.done} / ${moving.total} · ${zh ? '关闭箱子可停止' : 'Close to stop'}`
-      : (zh ? '点击：整堆移到另一边 · Shift+点击：移一个 · 右键：更多' : 'Click: the stack across · Shift+click: one · right click: more')
+      ? `${action}… ${moving.done} / ${moving.total} · ${say3('Close to stop', '关闭箱子可停止')}`
+      : (say3('Click: the stack across · Shift+click: one · right click: more', '点击：整堆移到另一边 · Shift+点击：移一个 · 右键：更多'))
     $('#chestSheet').innerHTML = `
       <div class="jhead"><b>${esc(tx(c.name))}</b><span class="muted small">${stacks.length} / ${c.capacity ?? '∞'}</span><button class="x" id="cClose">✕</button></div>
       <div class="tab-body chest-body"><div class="inv chest-grid">${chunk(chestCells, ROW).map((r) => `<div class="grid-row">${r.join('')}</div>`).join('')}</div>
