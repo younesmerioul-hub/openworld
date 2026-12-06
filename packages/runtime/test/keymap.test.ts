@@ -121,3 +121,12 @@ describe('the keyboard map', () => {
     expect(lessonKey('LMB', m, 'en')).toBe('LMB')
   })
 })
+
+describe('a French keyboard where the browser does not tell its layout', () => {
+  it('reads the steps as ZQSD, where the keys are', async () => {
+    const { defaultKeys, moveKeys, codeLabel } = await import('../src/keymap.ts')
+    expect(moveKeys(defaultKeys(), 'fr')).toBe('ZQSD')
+    expect(moveKeys(defaultKeys(), 'en')).toBe('WASD')
+    expect(codeLabel('KeyE', 'fr')).toBe('E')
+  })
+})

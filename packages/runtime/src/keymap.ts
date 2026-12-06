@@ -234,12 +234,17 @@ export function setLayout(map: Map<string, string> | undefined): void {
   layout = map
 }
 
+/** What an AZERTY keyboard prints where it differs from QWERTY's letters (the keys stay where they are: W's place is Z). */
+const AZERTY: Record<string, string> = { KeyQ: 'A', KeyA: 'Q', KeyW: 'Z', KeyZ: 'W', KeyM: ',', Semicolon: 'M' }
+
 /** A key as the player reads it. */
 export function codeLabel(code: string, lang: Lang): string {
   const named = NAMES[code]
   if (named) return lang === 'fr' ? frenchOf(named[0]) ?? named[0] : named[lang === 'zh' ? 1 : 0]
   const printed = layout?.get(code)
   if (printed && /^Key|^Digit/.test(code)) return printed.toUpperCase()
+  // a browser that does not tell its layout (Safari, Firefox): a French player's keyboard is most likely AZERTY
+  if (!layout && lang === 'fr' && AZERTY[code]) return AZERTY[code]
   if (code.startsWith('Key')) return code.slice(3)
   if (code.startsWith('Digit')) return code.slice(5)
   if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`
