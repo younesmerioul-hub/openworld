@@ -6,7 +6,8 @@ import { hasAffixes, rollAffixes } from './affixes.ts'
 import type { Engine } from './engine.ts'
 import { evalCond, matchSelector, rolesOf } from './rules.ts'
 import { POSES, POSE_STATUS, type Pose } from './types.ts'
-import type { AiData, Amount, Effect, ModuleOp, EmitTo, Entity, GameEvent, Id, Impulse, Place, Pos, PropValue, Ref, RoleName, RoleRef, Text } from './types.ts'
+import type { AiData, Amount, Effect, ModuleOp, EmitTo, Entity, GameEvent, Id, Impulse, Place, Pos, PropValue, Ref, RoleName, RoleRef, Text, Lang } from './types.ts'
+import { frSource } from './french.ts'
 import { GIVEN_LINE, chooseLine, memoryOf, raiseTopic } from './people.ts'
 import { TICKS_PER_HOUR } from './calendar.ts'
 import { cannotRead, gainXp, learnSkill, readSkill, skillsOf } from './progression.ts'
@@ -152,9 +153,10 @@ export class EffectRunner {
       if (typeof own === 'string') return typeof zh === 'string' ? { en: own, zh } : own
       return { en: '…', zh: '……' }
     }
-    if (typeof t === 'string' && t.includes('{')) return this.fill(ev, t)
-    if (typeof t === 'object') return { en: this.fill(ev, t.en), zh: t.zh ? this.fill(ev, t.zh, 'zh') : undefined }
-    return t
+    const fr = frSource(t)
+    if (typeof t === 'string' && t.includes('{')) return fr ? { en: this.fill(ev, t), fr: this.fill(ev, fr, 'fr') } : this.fill(ev, t)
+    if (typeof t === 'object') return { en: this.fill(ev, t.en), zh: t.zh ? this.fill(ev, t.zh, 'zh') : undefined, ...(fr && { fr: this.fill(ev, fr, 'fr') }) }
+    return fr && typeof t === 'string' ? { en: t, fr } : t
   }
 
   /** Role names as they were when the outcome started (set by run). */
@@ -165,7 +167,7 @@ export class EffectRunner {
    * {role.key} with a prop and {param.key} with an event parameter. Names are the ones the roles
    * had when the outcome started: "you pour out {instrument}" reads right after it was emptied.
    */
-  private fill(ev: GameEvent, s: string, locale: 'en' | 'zh' = 'en'): string {
+  private fill(ev: GameEvent, s: string, locale: Lang = 'en'): string {
     const filled = s.replace(/\{(host|actor|target|instrument|other|item|source|param)(?:\.(\w+))?\}/g, (_, role: RoleName | 'param', key?: string) => {
       if (role === 'param') return key && ev.params?.[key] !== undefined ? String(ev.params[key]) : '?'
       if (!key) {

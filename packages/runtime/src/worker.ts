@@ -1,6 +1,6 @@
 // The engine runs here, off the render thread: 10 ticks per second, streaming snapshots.
 
-import { CRAFTSPERSON, ResearchProblem, artProblems, inventionId, researchCatalogue, researchPatch, trialResearch, readResearchReply, type PixelArt, type ResearchDesign, type ResearchOutcome, type ResearchRequest } from '@openworld/engine'
+import { useFrench, CRAFTSPERSON, ResearchProblem, artProblems, inventionId, researchCatalogue, researchPatch, trialResearch, readResearchReply, type PixelArt, type ResearchDesign, type ResearchOutcome, type ResearchRequest } from '@openworld/engine'
 import { researchCapabilities, restoreWorkshopPackages, runWorkshopUse, restoreCreationMaps, creationMapChunk, creationMaps, withCreationConnections, cellId } from '@openworld/engine'
 import { CreationWorkshop } from './workshop.ts'
 import { admitCreatorJob, adoptCreatorDrafts, creatorDiscussionOrder, retainedCreatorOrder, type CreatorReferences } from './creator.ts'
@@ -631,6 +631,19 @@ function libraryFrom(saved: LibraryData | undefined, protectedFacts: string[] = 
   return restoreLibrary(played().rules, withShipped(played().learned, saved), ontology(), protectedFacts, (id, why) => console.warn(`[library] a saved patch rule is not restored: ${id}: ${why}`))
 }
 
+let frenchAsked = false
+/** The French table (`locales/fr.json` beside the world), fetched once: what the engine says is filled in French too. */
+async function frenchHere(): Promise<void> {
+  if (frenchAsked) return
+  frenchAsked = true
+  try {
+    const r = await fetch(new URL('../locales/fr.json', new URL(base, self.location.href)))
+    if (r.ok) useFrench(await r.json())
+  } catch {
+    /* no table: English stands in */
+  }
+}
+
 async function fetchJson<T>(path: string): Promise<T> {
   const r = await fetch(base + path)
   if (!r.ok) throw new Error(`${path}: ${r.status}`)
@@ -1044,6 +1057,7 @@ async function backdrop(m: Extract<ToWorker, { t: 'backdrop' }>): Promise<void> 
   nextTransferFrame = 0
   panel = talk = trade = pockets = gift = undefined
   base = m.base
+  await frenchHere()
   const idx = await fetchJson<WorldIndex>('index.json')
   if (mine !== generation) return
   index = idx
@@ -1101,6 +1115,7 @@ async function begin(init: Extract<ToWorker, { t: 'init' }>, fresh: boolean, min
   nextTransferFrame = 0
   panel = undefined
   base = init.base
+  await frenchHere()
   if (init.prefetch !== undefined) prefetchAsked = init.prefetch
   if (init.quality) quality = qualityOf(init.quality)
   if (init.guiding !== undefined) guiding = init.guiding

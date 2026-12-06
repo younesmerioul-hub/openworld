@@ -1,12 +1,12 @@
 // What every part of the DOM UI shares: the locale, the strings, small DOM helpers.
 
-import type { ItemInfo, Text } from '@openworld/engine'
+import { useFrench, frenchOf, type ItemInfo, type Lang, type Text } from '@openworld/engine'
 import { gameIfAny, hasModule } from '../game.ts'
 import { bindingLabel, fillKeys, keys, moveKeys, slotKeys, type Action } from '../keymap.ts'
 import { textOf } from '../render/scene.ts'
 import { syncSlider } from './components/primitives.ts'
 
-export type Locale = 'en' | 'zh'
+export type Locale = Lang
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -16,7 +16,7 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const locale = {
   value: ((): Locale => {
     const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lang')
-    if (asked === 'en' || asked === 'zh') return asked
+    if (asked === 'en' || asked === 'zh' || asked === 'fr') return asked
     try {
       return (localStorage.getItem('lsw.locale') as Locale) || 'en'
     } catch {
@@ -30,9 +30,27 @@ export const locale = {
     } catch {
       /* private mode */
     }
-    document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en'
+    document.documentElement.lang = l === 'zh' ? 'zh-CN' : l
   },
 }
+
+/** The language after this one, as the Options button steps through them: English, French, Chinese. */
+export const nextLocale = (l: Locale): Locale => (l === 'en' ? 'fr' : l === 'fr' ? 'zh' : 'en')
+/** A language by its own name, as the Options button shows it. */
+export const localeName = (l: Locale): string => (l === 'zh' ? '中文' : l === 'fr' ? 'Français' : 'English')
+
+let frenchLoad: Promise<void> | undefined
+/** Fetch the French table (`locales/fr.json` beside the world) once; a page without one stays in English. */
+export function loadFrench(worldBase: string): Promise<void> {
+  frenchLoad ??= fetch(new URL('../locales/fr.json', worldBase))
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((rows: Record<string, string>) => useFrench(rows))
+    .catch(() => undefined)
+  return frenchLoad
+}
+
+/** A word of the interface in the player's language: French from the table, else the English or Chinese given. */
+export const say3 = (en: string, zh: string): string => (locale.value === 'zh' ? zh : locale.value === 'fr' ? frenchOf(en) ?? en : en)
 
 /** A text in the player's language, its `{key:…}` the keys that do it now (keymap.ts). */
 export const tx = (t: Text | undefined) => fillKeys(textOf(t, locale.value), keys.map, locale.value)
@@ -492,13 +510,13 @@ export function t(k: string): string {
   const own = gameText(k)
   if (own !== undefined) return fillKeys(own, keys.map, locale.value)
   const v = STRINGS[k]
-  return v ? fillKeys(locale.value === 'zh' ? v[1] : v[0], keys.map, locale.value) : k
+  return v ? fillKeys(say3(v[0], v[1]), keys.map, locale.value) : k
 }
 
 /** What the game itself says for a key (ClientGame.texts), if it says anything: words only a game has (a tier's lore). */
 export function gameText(k: string): string | undefined {
   const own = gameIfAny()?.texts?.[k]
-  return own === undefined ? undefined : typeof own === 'string' ? own : locale.value === 'zh' ? (own.zh ?? own.en) : own.en
+  return own === undefined ? undefined : textOf(own, locale.value)
 }
 
 export const MOOD_GLYPH: Record<string, string> = { happy: '♥', sad: '…', angry: '!!', surprised: '!', shy: '♡', neutral: '…' }

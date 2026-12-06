@@ -24,7 +24,7 @@ import { QuestLog } from './questlog.ts'
 import { SkillPanel } from './skillpanel.ts'
 import { AiOptions } from './quality.ts'
 import { ContextMenu } from './context-menu.ts'
-import { $, SLOT_KEYS, controlsTable, esc, kbd, locale, prefs, t, tx, gearFrame, itemBadgeHtml, volumeRows, wireVolumes } from './common.ts'
+import { $, SLOT_KEYS, controlsTable, esc, kbd, locale, localeName, nextLocale, prefs, t, tx, gearFrame, itemBadgeHtml, volumeRows, wireVolumes } from './common.ts'
 import type { Panel } from './paneltabs.ts'
 import { KeysPage } from './keyspage.ts'
 import type { Action } from '../keymap.ts'
@@ -1019,7 +1019,7 @@ export class Menu {
 
   private optionsHtml(): string {
     return `<div class="options">
-      <div class="opt"><span>${t('language')}</span><button id="oLang">${locale.value === 'zh' ? '中文 → English' : 'English → 中文'}</button></div>
+      <div class="opt"><span>${t('language')}</span><button id="oLang">${localeName(locale.value)} → ${localeName(nextLocale(locale.value))}</button></div>
       <div class="opt"><span>${t('sound')}</span><button id="oSound">${this.muted ? t('off') : t('on')}</button></div>
       ${volumeRows('o')}
       <div class="opt"><span>${t('optTracker')}</span><button id="oTracker">${prefs.get('tracker') ? t('on') : t('off')}</button></div>

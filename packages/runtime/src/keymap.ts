@@ -24,7 +24,7 @@ export interface Binding {
   shift?: boolean
 }
 export type Keymap = Record<Action, Binding[]>
-type Lang = 'en' | 'zh'
+import type { Lang } from '@openworld/engine'
 
 /** The most keys one action takes. */
 export const PER_ACTION = 2

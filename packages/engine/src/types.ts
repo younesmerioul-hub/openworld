@@ -9,7 +9,9 @@ import type { RegionLook } from './game.ts'
 export type Id = string
 /** The AI setting a learned answer was made at, and an event is answered at (quality.ts). */
 export type Tier = 'low' | 'medium' | 'high'
-export type Text = string | { en: string; zh?: string }
+export type Text = string | { en: string; zh?: string; fr?: string }
+/** The languages a text is read in. */
+export type Lang = 'en' | 'zh' | 'fr'
 
 export type Dir = 'up' | 'down' | 'left' | 'right'
 /** How near a lit or burning thing the creatures that fear fire will not come (tiles, Chebyshev). */

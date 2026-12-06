@@ -17,7 +17,7 @@ import { OwnModel, namedModder, ownModel } from './ownModel.ts'
 import { readSlot, writeSlot, type Slot } from './saves.ts'
 import { Cover } from './ui/cover.ts'
 import { DeathScreen } from './ui/death.ts'
-import { locale, prefs, relabelKeys, t, tx } from './ui/common.ts'
+import { loadFrench, locale, nextLocale, prefs, relabelKeys, t, tx } from './ui/common.ts'
 import { actionOf, codeLabel, keyOf, keys, setLayout, type Action } from './keymap.ts'
 import { PanelTabs, type Panel } from './ui/paneltabs.ts'
 import { cycleAbility, keepSelection, quickAbilities, type Ability } from './ui/abilities.ts'
@@ -43,6 +43,8 @@ import './ui/fishing.css'
 import './ui/research.css'
 
 const PARAMS = new URLSearchParams(location.search)
+// the French table before anything is drawn in French
+if (locale.value === 'fr') await loadFrench(worldBase())
 /** Where this game's saves are kept (its own, beside other games' on the same page). */
 const WORLD = savesKey()
 const CREATOR_RELOAD = `${WORLD}:creatorReload`
@@ -180,7 +182,8 @@ const menu = new Menu({
     send({ t: 'save' })
   },
   toggleLocale: () => {
-    locale.set(locale.value === 'en' ? 'zh' : 'en')
+    locale.set(nextLocale(locale.value))
+    if (locale.value === 'fr') void loadFrench(worldBase()).then(() => (hud.relabel(), minimap.relabel(), fishingHud.relabel(), research.relabel(), relabelAll()))
     hud.relabel()
     minimap.relabel()
     fishingHud.relabel()
@@ -899,7 +902,8 @@ const cover = new Cover(WORLD, {
     send({ t: 'backdrop', base: worldBase(), at: { map: s.map, x, y }, hour: s.hour, library })
   },
   toggleLocale: () => {
-    locale.set(locale.value === 'en' ? 'zh' : 'en')
+    locale.set(nextLocale(locale.value))
+    if (locale.value === 'fr') void loadFrench(worldBase()).then(() => (hud.relabel(), minimap.relabel(), fishingHud.relabel(), research.relabel(), relabelAll()))
     hud.relabel()
     minimap.relabel()
     fishingHud.relabel()

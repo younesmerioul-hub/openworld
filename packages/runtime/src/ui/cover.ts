@@ -14,7 +14,7 @@ import { OwnModel, ownModel } from '../ownModel.ts'
 import type { AiOptions } from './quality.ts'
 import type { SaveSummary } from '../protocol.ts'
 import { SLOTS, deleteSlot, exportSlot, listSlots, pickSaveFile, writeSlot, type Slot, type SlotData } from '../saves.ts'
-import { $, esc, locale, prefs, t, tx, volumeRows, wireVolumes } from './common.ts'
+import { $, esc, locale, localeName, nextLocale, prefs, t, tx, volumeRows, wireVolumes } from './common.ts'
 
 /** The companion beside the menu (the game's, when its cover says so): the sheet it names in the game's assets, or OpenWorld's fairy. */
 const companionSheet = (c: string | boolean) => `${assetsBase()}${typeof c === 'string' ? c : 'lsw/Companion/Fairy/SpriteSheet.png'}`
@@ -397,7 +397,7 @@ export class Cover {
     const filter = game().worldFilter ? `<div class="opt"><span>${t('optFilter')}</span><button id="cvFilter">${t({ off: 'filterOff', light: 'filterLight', full: 'filterFull' }[prefs.filter()])}</button></div>` : ''
     const credit = cv.credit === false ? '' : `<div class="cv-credit">${cv.credit ? esc(tx(cv.credit)) : `${zh ? '美术与音乐：' : 'Art & music: '}<a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure</a> (CC0)`}</div>`
     return `<div class="options cv-settings">
-      <div class="opt"><span>${t('language')}</span><button id="cvLang">${zh ? '中文 → English' : 'English → 中文'}</button></div>
+      <div class="opt"><span>${t('language')}</span><button id="cvLang">${localeName(locale.value)} → ${localeName(nextLocale(locale.value))}</button></div>
       <div class="opt"><span>${t('sound')}</span><button id="cvSound">${this.on.muted() ? t('off') : t('on')}</button></div>
       ${volumeRows('cv')}
       ${filter}
