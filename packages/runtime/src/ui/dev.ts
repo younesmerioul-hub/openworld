@@ -5,7 +5,7 @@
 import type { Frame, ModSpec, Patch, Rule, ValidationResult, WorldIndex } from '@openworld/engine'
 import type { LibraryView, RecordView } from '../protocol.ts'
 import { game } from '../game.ts'
-import { $, esc, locale } from './common.ts'
+import { $, esc, locale, say3 } from './common.ts'
 import { template } from './template.ts'
 import { mountCloseButton } from './components/window.ts'
 
@@ -75,7 +75,7 @@ export class ModConsole {
   showValidation(id: string | undefined, r: ValidationResult): void {
     const el = document.querySelector('#valOut')
     const html = r.ok
-      ? `<div class="ok">✓ ${locale.value === 'zh' ? '校验通过并已应用' : 'validated and applied'}</div>`
+      ? `<div class="ok">✓ ${say3('validated and applied', '校验通过并已应用')}</div>`
       : `<div class="err">${r.errors.map((e) => `✗ ${esc(e)}`).join('<br>')}</div>`
     const warn = r.warnings.length ? `<div class="warn">${r.warnings.map((w) => `! ${esc(w)}`).join('<br>')}</div>` : ''
     if (el) el.innerHTML = html + warn

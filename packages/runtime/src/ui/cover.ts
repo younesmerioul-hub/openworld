@@ -14,7 +14,7 @@ import { OwnModel, ownModel } from '../ownModel.ts'
 import type { AiOptions } from './quality.ts'
 import type { SaveSummary } from '../protocol.ts'
 import { SLOTS, deleteSlot, exportSlot, listSlots, pickSaveFile, writeSlot, type Slot, type SlotData } from '../saves.ts'
-import { $, esc, locale, localeName, nextLocale, prefs, t, tx, volumeRows, wireVolumes } from './common.ts'
+import { $, esc, locale, localeName, nextLocale, prefs, t, tx, volumeRows, wireVolumes, say3 } from './common.ts'
 
 /** The companion beside the menu (the game's, when its cover says so): the sheet it names in the game's assets, or OpenWorld's fairy. */
 const companionSheet = (c: string | boolean) => `${assetsBase()}${typeof c === 'string' ? c : 'lsw/Companion/Fairy/SpriteSheet.png'}`
@@ -329,13 +329,13 @@ export class Cover {
   /** "Cloudtop · Day 1 13:00 · Lv 2 · Make a stone axe" */
   private line(s: SaveSummary | undefined): string {
     if (!s) return t('cvOldSave')
-    if (s.ended) return locale.value === 'zh' ? `极限 · 已终结 · ${tx(s.map)} · 第 ${s.day} 天` : `Hardcore · ended · ${tx(s.map)} · day ${s.day}`
+    if (s.ended) return locale.value === 'zh' ? `极限 · 已终结 · ${tx(s.map)} · 第 ${s.day} 天` : locale.value === 'fr' ? `Extrême · terminée · ${tx(s.map)} · jour ${s.day}` : `Hardcore · ended · ${tx(s.map)} · day ${s.day}`
     const time = `${String(s.hour).padStart(2, '0')}:${String(s.minute).padStart(2, '0')}`
     return [tx(s.map), `${t('cvDay').replace('{n}', String(s.day))} ${time}`, `Lv ${s.level}`, s.objective ? tx(s.objective) : s.quest && tx(s.quest)].filter(Boolean).join(' · ')
   }
 
   private panelHtml(): string {
-    const name = { settings: t('cvSettings'), keys: t('keysSet'), new: locale.value === 'zh' ? '开始旅程' : 'A new journey', load: t('cvPickLoad'), model: t('aiFirstTitle') }[this.panel!]
+    const name = { settings: t('cvSettings'), keys: t('keysSet'), new: say3('A new journey', '开始旅程'), load: t('cvPickLoad'), model: t('aiFirstTitle') }[this.panel!]
     const head = `<div class="cv-phead"><b>${name}</b>${this.panel === 'keys' ? '' : '<button class="x" id="cvClose">✕</button>'}</div>`
     if (this.panel === 'keys') return head + '<div id="cvKeys"></div>'
     if (this.panel === 'settings') return head + this.settingsHtml()
@@ -345,7 +345,7 @@ export class Cover {
         <div class="cv-skip"><button class="cv-btn" id="cvSkipModel">${t('aiSkip')}</button><small>${t('aiSkipTip')}</small></div>
       </div>`
     if (this.panel === 'new') return head + this.newGameHtml()
-    const when = (iso: string) => new Date(iso).toLocaleString(locale.value === 'zh' ? 'zh-CN' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const when = (iso: string) => new Date(iso).toLocaleString((locale.value === 'zh' ? 'zh-CN' : locale.value === 'fr' ? 'fr-FR' : 'en-GB'), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     const cards = SLOTS.map((s) => {
       const d = this.slots[s - 1]
       const main = d && !d.summary?.ended ? `<button class="cv-btn primary" data-act="load" data-slot="${s}">${t('cvLoadThis')}</button>` : ''

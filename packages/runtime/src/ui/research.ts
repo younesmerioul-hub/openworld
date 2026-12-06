@@ -1,9 +1,9 @@
 import type { Frame, ItemInfo, PixelArt, ResearchDesign, ResearchMissing } from '@openworld/engine'
 import type { FromWorker, WorkshopView } from '../protocol.ts'
 import { game, ontology } from '../game.ts'
-import { locale, tx } from './common.ts'
+import { say3, tx } from './common.ts'
 
-const say = (en: string, zh: string) => locale.value === 'zh' ? zh : en
+const say = (en: string, zh: string) => say3(en, zh)
 
 export interface ResearchActions {
   ask(message: string): void

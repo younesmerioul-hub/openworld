@@ -24,7 +24,7 @@ import { QuestLog } from './questlog.ts'
 import { SkillPanel } from './skillpanel.ts'
 import { AiOptions } from './quality.ts'
 import { ContextMenu } from './context-menu.ts'
-import { $, SLOT_KEYS, controlsTable, esc, kbd, locale, localeName, nextLocale, prefs, t, tx, gearFrame, itemBadgeHtml, volumeRows, wireVolumes } from './common.ts'
+import { $, SLOT_KEYS, controlsTable, esc, kbd, locale, localeName, nextLocale, prefs, t, tx, gearFrame, itemBadgeHtml, volumeRows, wireVolumes, say3 } from './common.ts'
 import type { Panel } from './paneltabs.ts'
 import { KeysPage } from './keyspage.ts'
 import type { Action } from '../keymap.ts'
@@ -80,7 +80,7 @@ const GROUPS: Record<string, [string, string]> = {
   vessel: ['Vessels', '容器'], food: ['Food', '食物'], potion: ['Potions', '药水'], material: ['Materials', '材料'], seed: ['Seeds', '种子'],
   gem: ['Gems', '宝石'], valuable: ['Valuables', '珍宝'], relic: ['Relics', '圣物'], document: ['Documents', '文书'], key: ['Keys', '钥匙'], misc: ['Odds and ends', '杂物'],
 }
-const groupName = (g: string) => (GROUPS[g] ? GROUPS[g][locale.value === 'zh' ? 1 : 0] : g)
+const groupName = (g: string) => (GROUPS[g] ? say3(GROUPS[g][0], GROUPS[g][1]) : g)
 /** A creature's picture: its kind's own art (`creature:slime:fire_slime`), else its family's. */
 const actorKey = (e: CodexEntry) => {
   const leaf = e.id.split('/').pop()
@@ -654,7 +654,7 @@ export class Menu {
     if (this.tab === 'keys') body = '<div id="keysHost"></div>'
     if (this.tab !== 'keys') this.keysPage.hide()
     const progress = this.crafting && (this.tab === 'craft' || this.tab === 'shop' || this.tab === 'station')
-      ? `<div class="muted small" role="status">${locale.value === 'zh' ? '批量处理' : 'Batch progress'} ${this.crafting.done}/${this.crafting.total} · ${locale.value === 'zh' ? '关闭面板可停止' : 'Close this panel to stop'}</div>` : ''
+      ? `<div class="muted small" role="status">${say3('Batch progress', '批量处理')} ${this.crafting.done}/${this.crafting.total} · ${say3('Close this panel to stop', '关闭面板可停止')}</div>` : ''
     $('#menuSheet').innerHTML = head + progress + `<div class="tab-body">${body}</div>`
     mountWindow($('#menuSheet'), { size: this.tab === 'inventory' ? 'lg' : 'md', view: this.tab, onClose: () => this.close() })
     // (which page it is, for the page's own layout: the bag fits one screen, inventory.css)
@@ -840,7 +840,7 @@ export class Menu {
         const it = f.player.worn?.[el.dataset.wear!]
         if (!it) return
         if (this.picked !== undefined) { this.clearPicked(); this.render() }
-        this.contextMenu(e.clientX, e.clientY, it.id, [[locale.value === 'zh' ? '卸下' : 'Take off', () => this.send.wear(it.id)]])
+        this.contextMenu(e.clientX, e.clientY, it.id, [[say3('Take off', '卸下'), () => this.send.wear(it.id)]])
       }
     })
     $('#menuSheet').querySelectorAll<HTMLElement>('.inv [data-i]').forEach((el) => {

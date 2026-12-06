@@ -8,7 +8,7 @@ import { bindSlotKeys, itemSlotHtml, placeFloating, windowManager } from './comp
 import { xpToNext, type Frame, type FxEvent, type ItemInfo, type Mood, type TalkOption, type Text } from '@openworld/engine'
 import { catalog, game, hasModule, itemIconSignature, ontology } from '../game.ts'
 import { artEpoch, assetUrl, cssAssetUrl } from '../render/assets.ts'
-import { $, MOOD_GLYPH, SLOT_KEYS, esc, kbd, locale, prefs, t, tx, gearFrame, itemBadgeHtml } from './common.ts'
+import { $, MOOD_GLYPH, SLOT_KEYS, esc, kbd, locale, prefs, t, tx, gearFrame, itemBadgeHtml, say3 } from './common.ts'
 import type { Action } from '../keymap.ts'
 import { skillPng } from './skillIcons.ts'
 import { heartsOf } from './hearts.ts'
@@ -168,7 +168,7 @@ export class Hud {
     const dialog = $('#dialog')
     dialog.tabIndex = -1
     dialog.setAttribute('role', 'dialog')
-    dialog.setAttribute('aria-label', locale.value === 'zh' ? '对话' : 'Dialogue')
+    dialog.setAttribute('aria-label', say3('Dialogue', '对话'))
     windowManager().register(dialog, dialog, { mode: 'modal', onClose: () => {
       if (this.questionShown) this.answer(false)
       else if (this.talkOpen) { if (!this.arrestOpen) this.send.closeTalk() }
@@ -362,7 +362,7 @@ export class Hud {
       .querySelectorAll<HTMLElement>('[data-slot]')
       .forEach((el) => (el.onclick = () => this.send.select(Number(el.dataset.slot))))
     // the off hand beside the toolbar (a shield worn there), greyed while it does not work
-    $('#offhandBar').innerHTML = `<div class="slot${off && !off.works ? ' off' : ''}${gearFrame(off)}" title="${locale.value === 'zh' ? '副手' : 'Off hand'}"${off ? ` data-item="${off.id}"` : ''}>${off ? `<div class="icon" data-icon="${off.id}"></div>` : '<span class="ghost">🛡</span>'}</div>`
+    $('#offhandBar').innerHTML = `<div class="slot${off && !off.works ? ' off' : ''}${gearFrame(off)}" title="${say3('Off hand', '副手')}"${off ? ` data-item="${off.id}"` : ''}>${off ? `<div class="icon" data-icon="${off.id}"></div>` : '<span class="ghost">🛡</span>'}</div>`
     this.paintIcons?.(icons)
   }
 
@@ -711,7 +711,7 @@ export class Hud {
     if (q.sin) {
       const sin = document.createElement('div')
       sin.className = 'dsin'
-      sin.textContent = t('sinWarn').replace('{deed}', q.sin.deeds.map(tx).join(locale.value === 'zh' ? '、' : ', ')).replace('{n}', String(q.sin.toll))
+      sin.textContent = t('sinWarn').replace('{deed}', q.sin.deeds.map(tx).join(say3(', ', '、'))).replace('{n}', String(q.sin.toll))
       $('#dLine').append(sin)
     }
     this.typedAll = true

@@ -7,7 +7,7 @@
 import { canvasWindow, placeFloating } from './components/index.ts'
 import { onPath, type Frame, type SkillDef } from '@openworld/engine'
 import { game, skillById, type SkillBranchDef } from '../game.ts'
-import { $, esc, locale, t, tx } from './common.ts'
+import { $, esc, locale, t, tx, say3 } from './common.ts'
 import { bindSkillArt, skillArt } from './skillIcons.ts'
 import { ROW, layoutTree, type Group, type TreeLayout, type Way } from './skillLayout.ts'
 import { skillbarHint } from './skillbar.ts'
@@ -346,7 +346,7 @@ export class SkillTree {
     const group = this.tree.groups.find((g) => g.key === this.tree.groupOf.get(s.id))
     const branch = group ? this.groupLook(group) : game().skills.branchesFor(this.profession, this.path).find((b) => b.id === s.branch)!
     const direction = game().skills.directions.find((d) => d.id === branch.direction)!
-    return `<span class="sk-path">${esc(tx(direction.name))} / ${esc(tx(branch.name))}</span><b>${esc(tx(s.name))}</b>${s.active ? `<span class="sk-tag">${locale.value === 'zh' ? '主动技能' : 'Active'}</span>` : s.ability ? `<span class="sk-tag">${t('ability')}</span>` : ''}<span class="sk-doc">${esc(tx(s.doc))}</span><span class="sk-foot">${esc(foot)}</span>${s.active && have.has(s.id) ? `<span class="sk-foot">${skillbarHint(locale.value === 'zh')}</span>` : ''}`
+    return `<span class="sk-path">${esc(tx(direction.name))} / ${esc(tx(branch.name))}</span><b>${esc(tx(s.name))}</b>${s.active ? `<span class="sk-tag">${say3('Active', '主动技能')}</span>` : s.ability ? `<span class="sk-tag">${t('ability')}</span>` : ''}<span class="sk-doc">${esc(tx(s.doc))}</span><span class="sk-foot">${esc(foot)}</span>${s.active && have.has(s.id) ? `<span class="sk-foot">${skillbarHint(locale.value === 'zh')}</span>` : ''}`
   }
 
   private showTip(b: HTMLElement): void {

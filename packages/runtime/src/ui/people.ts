@@ -6,7 +6,7 @@ import { mountWindow } from './components/index.ts'
 // worker's `trade`, `pocket` and `gift`); the panels show what the frame says now.
 
 import { stackKey, type Frame, type ItemInfo } from '@openworld/engine'
-import { $, esc, locale, tx } from './common.ts'
+import { $, esc, locale, say3, tx } from './common.ts'
 import { heartsOf } from './hearts.ts'
 
 export interface PeopleSend {
@@ -18,7 +18,7 @@ export interface PeopleSend {
   closeGift(): void
 }
 
-const L = (en: string, zh: string) => (locale.value === 'zh' ? zh : en)
+const L = (en: string, zh: string) => say3(en, zh)
 
 export class PeoplePanels {
   /** Paints item icons into [data-icon] slots (main.ts, from the textures). */

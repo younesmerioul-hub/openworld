@@ -6,7 +6,7 @@ import { icon, mountWindow, type IconName } from './components/index.ts'
 // the favours on offer, to take on.
 
 import type { Frame, JournalQuest, QuestOffer } from '@openworld/engine'
-import { $, esc, locale, t, tx } from './common.ts'
+import { $, esc, t, tx, say3 } from './common.ts'
 
 type Tab = 'active' | 'done' | 'failed'
 const KIND_TAG: Record<string, string> = { main: 'q_main', side: 'q_side', favor: 'q_favor', guide: 'q_guide' }
@@ -84,7 +84,7 @@ export class QuestLog {
     const state = x.state === 'done' ? `<span class="ql-state done">${t('qDone')}</span>` : x.state === 'failed' ? `<span class="ql-state failed">${t('qFailed')}</span>` : ''
     return `<div class="ql-quest ${x.kind}">
       <div class="ql-head"><h2 class="ql-title">${esc(tx(x.title))}</h2>${state}${track}</div>
-      ${x.giver ? `<div class="ql-from">${t('qFrom')}${locale.value === 'zh' ? '：' : ': '}${esc(tx(x.giver))}</div>` : ''}
+      ${x.giver ? `<div class="ql-from">${t('qFrom')}${say3(': ', '：')}${esc(tx(x.giver))}</div>` : ''}
       <p class="ql-sum">${esc(tx(x.summary))}</p>
       ${x.objectives.length ? `<section class="ql-section"><h3 class="ql-section-title">${t('qObjectives')}</h3><ul class="ql-goals">${[...open, ...shut].map(goal).join('')}</ul></section>` : ''}
       ${x.log.length ? `<section class="ql-section"><h3 class="ql-section-title">${t('qLog')}</h3><ol class="ql-log">${x.log.map((l) => `<li>${esc(tx(l.text))}</li>`).join('')}</ol></section>` : ''}
