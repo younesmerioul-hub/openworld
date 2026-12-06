@@ -25,7 +25,8 @@ import { Chunks } from './sparse.ts'
 import { RuleLibrary, evalCond, isDo, isPatch, matchSelector, rolesOf, type Resolution } from './rules.ts'
 import { DEFAULT_QUALITY, categoryOf, tierOfLevel, type AiQuality } from './quality.ts'
 import { modulesOf, noHooks, noSociety, type Combat, type Society, type EffectImpl, type EngineHooks, type EngineModule, type Goal, type EffectReading } from './module.ts'
-import type { Dir, Effect, Entity, EventKind, GameEvent, Id, Invariant, Look, MapData, Ontology, Portal, Pos, PropValue, Recipe, Ref, Sin, SkillDef, Text, Tier, Verb, WorldState } from './types.ts'
+import type { Dir, Effect, Entity, EventKind, GameEvent, Id, Invariant, Look, MapData, Ontology, Portal, Pos, PropValue, Recipe, Ref, Sin, SkillDef, Text, Tier, Verb, WorldState, Lang } from './types.ts'
+import { frSource } from './french.ts'
 import { DIRS, FIRE_RADIUS, OPPOSITE } from './types.ts'
 import { NO_EXPIRY, REVERSE, World, refKey, regionId, tileKey, type View, type Writer } from './world.ts'
 import { seedOf } from './rng.ts'
@@ -2206,19 +2207,20 @@ export class Engine {
 
   // ---------------------------------------------------------------- names
 
-  nameOf(ref: Ref | undefined, locale: 'en' | 'zh' = 'en'): string {
+  nameOf(ref: Ref | undefined, locale: Lang = 'en'): string {
     if (!ref) return ''
     const w = this.world
     const e = w.get(ref.e)
     if (!e) return ''
-    if (e.id === w.state.player) return locale === 'zh' ? '你' : 'you'
+    if (e.id === w.state.player) return locale === 'zh' ? '你' : locale === 'fr' ? 'vous' : 'you'
     const name: Text | undefined = e.name ?? w.onto.resolve(e.type).name ?? e.type.split('/').pop()!.replace(/_/g, ' ')
     return textOf(name, locale)
   }
 }
 
-export function textOf(t: Text | undefined, locale: 'en' | 'zh' = 'en'): string {
+export function textOf(t: Text | undefined, locale: Lang = 'en'): string {
   if (t === undefined) return ''
+  if (locale === 'fr') return frSource(t) ?? (typeof t === 'string' ? t : t.en)
   if (typeof t === 'string') return t
   // (an empty translation is none: the English stands in, not a blank)
   return (locale === 'zh' && t.zh?.trim() ? t.zh : undefined) ?? t.en

@@ -1,12 +1,12 @@
 // What every part of the DOM UI shares: the locale, the strings, small DOM helpers.
 
-import type { ItemInfo, Text } from '@openworld/engine'
+import { useFrench, frenchOf, type ItemInfo, type Lang, type Text } from '@openworld/engine'
 import { gameIfAny, hasModule } from '../game.ts'
 import { bindingLabel, fillKeys, keys, moveKeys, slotKeys, type Action } from '../keymap.ts'
 import { textOf } from '../render/scene.ts'
 import { syncSlider } from './components/primitives.ts'
 
-export type Locale = 'en' | 'zh'
+export type Locale = Lang
 
 export const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -16,7 +16,7 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 export const locale = {
   value: ((): Locale => {
     const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('lang')
-    if (asked === 'en' || asked === 'zh') return asked
+    if (asked === 'en' || asked === 'zh' || asked === 'fr') return asked
     try {
       return (localStorage.getItem('lsw.locale') as Locale) || 'en'
     } catch {
@@ -30,9 +30,27 @@ export const locale = {
     } catch {
       /* private mode */
     }
-    document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en'
+    document.documentElement.lang = l === 'zh' ? 'zh-CN' : l
   },
 }
+
+/** The language after this one, as the Options button steps through them: English, French, Chinese. */
+export const nextLocale = (l: Locale): Locale => (l === 'en' ? 'fr' : l === 'fr' ? 'zh' : 'en')
+/** A language by its own name, as the Options button shows it. */
+export const localeName = (l: Locale): string => (l === 'zh' ? '中文' : l === 'fr' ? 'Français' : 'English')
+
+let frenchLoad: Promise<void> | undefined
+/** Fetch the French table (`locales/fr.json` beside the world) once; a page without one stays in English. */
+export function loadFrench(worldBase: string): Promise<void> {
+  frenchLoad ??= fetch(new URL('../locales/fr.json', worldBase))
+    .then((r) => (r.ok ? r.json() : {}))
+    .then((rows: Record<string, string>) => useFrench(rows))
+    .catch(() => undefined)
+  return frenchLoad
+}
+
+/** A word of the interface in the player's language: French from the table, else the English or Chinese given. */
+export const say3 = (en: string, zh?: string): string => (locale.value === 'zh' ? zh ?? en : locale.value === 'fr' ? frenchOf(en) ?? en : en)
 
 /** A text in the player's language, its `{key:…}` the keys that do it now (keymap.ts). */
 export const tx = (t: Text | undefined) => fillKeys(textOf(t, locale.value), keys.map, locale.value)
@@ -492,13 +510,13 @@ export function t(k: string): string {
   const own = gameText(k)
   if (own !== undefined) return fillKeys(own, keys.map, locale.value)
   const v = STRINGS[k]
-  return v ? fillKeys(locale.value === 'zh' ? v[1] : v[0], keys.map, locale.value) : k
+  return v ? fillKeys(say3(v[0], v[1]), keys.map, locale.value) : k
 }
 
 /** What the game itself says for a key (ClientGame.texts), if it says anything: words only a game has (a tier's lore). */
 export function gameText(k: string): string | undefined {
   const own = gameIfAny()?.texts?.[k]
-  return own === undefined ? undefined : typeof own === 'string' ? own : locale.value === 'zh' ? (own.zh ?? own.en) : own.en
+  return own === undefined ? undefined : textOf(own, locale.value)
 }
 
 export const MOOD_GLYPH: Record<string, string> = { happy: '♥', sad: '…', angry: '!!', surprised: '!', shy: '♡', neutral: '…' }
@@ -508,7 +526,6 @@ export const SLOT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']
 
 /** The controls, as shown in the intro and the Options tab: the keys as the player has them now (keymap.ts). */
 export function controlsTable(dev: boolean): string {
-  const zh = locale.value === 'zh'
   const L = locale.value
   // the keys of a module's panels show only where the game uses it (before a game: all of them)
   const skills = gameIfAny() ? hasModule('classes') : true
@@ -517,13 +534,13 @@ export function controlsTable(dev: boolean): string {
   const of = (...as: Action[]) => as.flatMap((a) => m[a]).map((b) => bindingLabel(b, L)).join(' · ')
   const first = (a: Action) => (m[a][0] ? bindingLabel(m[a][0], L) : '')
   const steps = [moveKeys(m, L), (['up', 'left', 'down', 'right'] as const).map((a) => (m[a][1] ? bindingLabel(m[a][1], L) : '')).join('')].filter(Boolean).join(' · ')
-  const wheel = zh ? '滚轮' : 'wheel'
+  const wheel = say3('wheel', '滚轮')
   const hold = (['hands', 'put'] as Action[]).map(first).filter(Boolean)
   const rows: [string, string, string][] = [
     [steps, `move (${first('walk')}: walk)`, `移动（${first('walk')}：慢走）`],
     [of('build'), `build / farm mode; left click or ${first('hands')} places, ${first('rotate')} turns, Esc / RMB exits`, `建筑 / 种植模式；左键或 ${first('hands')} 放置，${first('rotate')} 旋转，Esc / 右键退出`],
-    [zh ? '左键' : 'left click', 'what you hold, used as it is meant: a weapon strikes, a tool works (chop, mine, till, fill; a tool knocks a bed, a workbench or a wall loose, to pick up); nothing in hand, the weapon in your main hand or a fist; anything else is used on yourself (eat, drink, put on; asked first where the world has never seen it); a person only with your weapon drawn; hold to keep going', '手上东西本身的用法：武器就是攻击，工具就是干活（砍、挖、锄、打水；工具敲床、工作台、墙这类东西，它们会完整掉下来，可以捡起）；空手用主手武器或拳头；拿着别的东西就是对自己用（吃、喝、穿戴；世界没见过的用法会先问）；打人要先拔出武器；按住连续'],
-    [zh ? '右键' : 'right click', 'use what you hold on what you point at: sow seeds, turn a key, cook over a fire, feed a beast — and any experiment the world has never seen; on yourself, on yourself; a wall, a floor or a bed in hand is set up there (hold and drag for a row; with a floor in hand, ' + first('rotate') + ' turns to the ceiling); with nothing in hand, nothing', '把手上的东西用在指着的东西上：播种、用钥匙开锁、在火上烤肉、喂牲口——以及世界没见过的任何试验；指着自己就是对自己用；拿着墙、地板、床这类东西就把它建在那里（按住拖动建一排；拿着地板时按 ' + first('rotate') + ' 改为铺天花板）；空手什么都不做'],
+    [say3('left click', '左键'), 'what you hold, used as it is meant: a weapon strikes, a tool works (chop, mine, till, fill; a tool knocks a bed, a workbench or a wall loose, to pick up); nothing in hand, the weapon in your main hand or a fist; anything else is used on yourself (eat, drink, put on; asked first where the world has never seen it); a person only with your weapon drawn; hold to keep going', '手上东西本身的用法：武器就是攻击，工具就是干活（砍、挖、锄、打水；工具敲床、工作台、墙这类东西，它们会完整掉下来，可以捡起）；空手用主手武器或拳头；拿着别的东西就是对自己用（吃、喝、穿戴；世界没见过的用法会先问）；打人要先拔出武器；按住连续'],
+    [say3('right click', '右键'), 'use what you hold on what you point at: sow seeds, turn a key, cook over a fire, feed a beast — and any experiment the world has never seen; on yourself, on yourself; a wall, a floor or a bed in hand is set up there (hold and drag for a row; with a floor in hand, ' + first('rotate') + ' turns to the ceiling); with nothing in hand, nothing', '把手上的东西用在指着的东西上：播种、用钥匙开锁、在火上烤肉、喂牲口——以及世界没见过的任何试验；指着自己就是对自己用；拿着墙、地板、床这类东西就把它建在那里（按住拖动建一排；拿着地板时按 ' + first('rotate') + ' 改为铺天花板）；空手什么都不做'],
     [of('hands'), 'the hand: pick up what lies loose; talk, open, read, sleep, pick a ripe crop (sneaking, on a person: pick their pocket)', '手：拿起地上散落的东西；说话、打开、阅读、睡觉、摘成熟的作物（潜行时对人：扒窃）'],
     [of('put'), 'put the held thing there: set it down (it lies loose: a bed is not built so), put it in, hand it over', '放：把手上的东西放下（放下的东西是散落的，床这类东西不会因此建起来）、放进去、交给别人'],
     [of('attack'), 'attack: strike ahead (hold to keep striking)', '攻击：朝面前挥击（按住连续攻击）'],
@@ -531,7 +548,7 @@ export function controlsTable(dev: boolean): string {
     [of('draw'), 'draw your weapon or put it away: drawn, a blow on a person is meant', '拔出或收起武器：拔出时，对人挥击才算真的动手'],
     [of('sneak'), `sneak: slower, seen only up close and from the front; ${first('hands')} on a person picks their pocket`, `潜行：走得慢，只有近处、正面的人才看得见你；潜行时对人按 ${first('hands')} 是扒窃`],
     ...(skills ? [[fillKeys('{key:casts}', m, L), 'cast the skill in that slot of the skill bar (over the skill tree: put the skill there)', '施放技能栏那一格的技能（在技能树上：把指着的技能放进那一格）'] as [string, string, string]] : []),
-    [`${zh ? '长按' : 'hold'} ${hold.join(' · ')} · Alt+${zh ? '点击' : 'click'}`, 'choose which of the things drawn there (the ceiling among them)', '选那个位置叠着的哪一样（包括天花板）'],
+    [`${say3('hold', '长按')} ${hold.join(' · ')} · Alt+${say3('click', '点击')}`, 'choose which of the things drawn there (the ceiling among them)', '选那个位置叠着的哪一样（包括天花板）'],
     [`${slotKeys(m, L)} · ${wheel}`, 'choose what to hold', '选择拿在手里的东西'],
     [[of('row'), `Shift+${wheel}`].filter(Boolean).join(' · '), 'the next row of the bag becomes the toolbar', '把背包的下一行换到快捷栏'],
     [of('bag'), 'the bag; its tabs go to the other panels', '背包；上面的页签切到其他面板'],
@@ -540,10 +557,10 @@ export function controlsTable(dev: boolean): string {
       `menu · ${(['craft', ...(skills ? ['skills', 'skillPanel'] : []), 'map', 'quests', 'journal'] as Action[]).filter((a) => m[a].length).map((a) => ({ craft: 'craft', skills: 'skill tree', skillPanel: 'skills', map: 'map', quests: 'quests', journal: 'codex' })[a as string]).join(' · ')}`,
       `菜单 · ${(['craft', ...(skills ? ['skills', 'skillPanel'] : []), 'map', 'quests', 'journal'] as Action[]).filter((a) => m[a].length).map((a) => ({ craft: '制作', skills: '技能树', skillPanel: '技能面板', map: '地图', quests: '任务', journal: '图鉴' })[a as string]).join(' · ')}`,
     ],
-    [zh ? '选项 → 按键' : 'Options → Keys', 'change any of these keys (the mouse buttons stay)', '改任何一个键（鼠标左右键不能改）'],
+    [say3('Options → Keys', '选项 → 按键'), 'change any of these keys (the mouse buttons stay)', '改任何一个键（鼠标左右键不能改）'],
   ]
   if (dev) rows.push(['`', 'Mod Console (dev)', '模组控制台（开发）'])
-  return `<table>${rows.filter(([k]) => k).map(([k, en, z]) => `<tr><td>${k.split(' · ').map((x) => `<kbd>${esc(x)}</kbd>`).join(' ')}</td><td>${zh ? z : en}</td></tr>`).join('')}</table>`
+  return `<table>${rows.filter(([k]) => k).map(([k, en, z]) => `<tr><td>${k.split(' · ').map((x) => `<kbd>${esc(x)}</kbd>`).join(' ')}</td><td>${say3(en, z)}</td></tr>`).join('')}</table>`
 }
 
 /** The game's badge in an item slot's lower left (`ClientGame.itemIconBadge`: a vessel's "9/10"), or nothing. */

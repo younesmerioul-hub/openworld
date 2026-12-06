@@ -6,9 +6,9 @@
 import { placeFloating } from './components/floating.ts'
 import type { Frame, ItemInfo, StatusDef } from '@openworld/engine'
 import { game, hasModule, ontology, professionById } from '../game.ts'
-import { esc, gameText, locale, t, tx } from './common.ts'
+import { esc, gameText, locale, say3, t, tx } from './common.ts'
 
-const L = (en: string, zh: string) => (locale.value === 'zh' ? zh : en)
+const L = (en: string, zh: string) => say3(en, zh)
 
 /** Minecraft's rarity colours, by quality. */
 const QUALITY_COLOR: Record<string, string> = { crude: '#aaaaaa', fine: '#ffff55', masterwork: '#55ffff', vowed: '#c77dff', legendary: '#ff7a59' }

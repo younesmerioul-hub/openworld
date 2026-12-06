@@ -14,7 +14,7 @@ import { OwnModel, ownModel } from '../ownModel.ts'
 import type { AiOptions } from './quality.ts'
 import type { SaveSummary } from '../protocol.ts'
 import { SLOTS, deleteSlot, exportSlot, listSlots, pickSaveFile, writeSlot, type Slot, type SlotData } from '../saves.ts'
-import { $, esc, locale, prefs, t, tx, volumeRows, wireVolumes } from './common.ts'
+import { $, esc, locale, localeName, nextLocale, prefs, t, tx, volumeRows, wireVolumes, say3 } from './common.ts'
 
 /** The companion beside the menu (the game's, when its cover says so): the sheet it names in the game's assets, or OpenWorld's fairy. */
 const companionSheet = (c: string | boolean) => `${assetsBase()}${typeof c === 'string' ? c : 'lsw/Companion/Fairy/SpriteSheet.png'}`
@@ -329,13 +329,13 @@ export class Cover {
   /** "Cloudtop · Day 1 13:00 · Lv 2 · Make a stone axe" */
   private line(s: SaveSummary | undefined): string {
     if (!s) return t('cvOldSave')
-    if (s.ended) return locale.value === 'zh' ? `极限 · 已终结 · ${tx(s.map)} · 第 ${s.day} 天` : `Hardcore · ended · ${tx(s.map)} · day ${s.day}`
+    if (s.ended) return locale.value === 'zh' ? `极限 · 已终结 · ${tx(s.map)} · 第 ${s.day} 天` : locale.value === 'fr' ? `Extrême · terminée · ${tx(s.map)} · jour ${s.day}` : `Hardcore · ended · ${tx(s.map)} · day ${s.day}`
     const time = `${String(s.hour).padStart(2, '0')}:${String(s.minute).padStart(2, '0')}`
     return [tx(s.map), `${t('cvDay').replace('{n}', String(s.day))} ${time}`, `Lv ${s.level}`, s.objective ? tx(s.objective) : s.quest && tx(s.quest)].filter(Boolean).join(' · ')
   }
 
   private panelHtml(): string {
-    const name = { settings: t('cvSettings'), keys: t('keysSet'), new: locale.value === 'zh' ? '开始旅程' : 'A new journey', load: t('cvPickLoad'), model: t('aiFirstTitle') }[this.panel!]
+    const name = { settings: t('cvSettings'), keys: t('keysSet'), new: say3('A new journey', '开始旅程'), load: t('cvPickLoad'), model: t('aiFirstTitle') }[this.panel!]
     const head = `<div class="cv-phead"><b>${name}</b>${this.panel === 'keys' ? '' : '<button class="x" id="cvClose">✕</button>'}</div>`
     if (this.panel === 'keys') return head + '<div id="cvKeys"></div>'
     if (this.panel === 'settings') return head + this.settingsHtml()
@@ -345,7 +345,7 @@ export class Cover {
         <div class="cv-skip"><button class="cv-btn" id="cvSkipModel">${t('aiSkip')}</button><small>${t('aiSkipTip')}</small></div>
       </div>`
     if (this.panel === 'new') return head + this.newGameHtml()
-    const when = (iso: string) => new Date(iso).toLocaleString(locale.value === 'zh' ? 'zh-CN' : 'en-GB', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+    const when = (iso: string) => new Date(iso).toLocaleString((locale.value === 'zh' ? 'zh-CN' : locale.value === 'fr' ? 'fr-FR' : 'en-GB'), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
     const cards = SLOTS.map((s) => {
       const d = this.slots[s - 1]
       const main = d && !d.summary?.ended ? `<button class="cv-btn primary" data-act="load" data-slot="${s}">${t('cvLoadThis')}</button>` : ''
@@ -363,41 +363,39 @@ export class Cover {
   }
 
   private newGameHtml(): string {
-    const zh = locale.value === 'zh'
     const hasLook = !!Object.keys(game().looks.bodies).length
     const lookStep = this.newStep === 'look' && hasLook
     const step = (id: 'look' | 'journey', number: number, label: string) => `<button type="button" class="cv-step${this.newStep === id ? ' on' : ''}" data-new-step="${id}" aria-current="${this.newStep === id ? 'step' : 'false'}"><span class="cv-step-number" aria-hidden="true">${number}</span>${label}</button>`
-    const nav = hasLook ? `<nav class="ui-tabs cv-steps" aria-label="${zh ? '创建角色' : 'Create your traveller'}">${step('look', 1, zh ? '装扮角色' : 'Your traveller')}${step('journey', 2, zh ? '选择旅程' : 'Your journey')}</nav>` : ''
-    const tutorial = game().cover?.tutorial ? `<button type="button" class="cv-btn cv-tutorial" id="cvTutorial" title="${esc(t('cvTutorialTip'))}"><span class="cv-book-mark" aria-hidden="true"></span>${zh ? '先玩教学' : 'Play the tutorial'}</button>` : ''
-    if (lookStep) return `${nav}<div class="cv-look-page" id="cvLookPage"><div id="cvCreator"></div></div><footer class="cv-new-footer">${tutorial}<button type="button" class="cv-btn primary cv-continue" id="cvNext">${zh ? '下一步' : 'Next'}<span class="cv-next-mark" aria-hidden="true"></span></button></footer>`
+    const nav = hasLook ? `<nav class="ui-tabs cv-steps" aria-label="${say3('Create your traveller', '创建角色')}">${step('look', 1, say3('Your traveller', '装扮角色'))}${step('journey', 2, say3('Your journey', '选择旅程'))}</nav>` : ''
+    const tutorial = game().cover?.tutorial ? `<button type="button" class="cv-btn cv-tutorial" id="cvTutorial" title="${esc(t('cvTutorialTip'))}"><span class="cv-book-mark" aria-hidden="true"></span>${say3('Play the tutorial', '先玩教学')}</button>` : ''
+    if (lookStep) return `${nav}<div class="cv-look-page" id="cvLookPage"><div id="cvCreator"></div></div><footer class="cv-new-footer">${tutorial}<button type="button" class="cv-btn primary cv-continue" id="cvNext">${say3('Next', '下一步')}<span class="cv-next-mark" aria-hidden="true"></span></button></footer>`
     const levels: [Difficulty, string, string][] = [
-      ['easy', zh ? '简单' : 'Easy', zh ? '倒下后原地起身，东西都在。' : 'Get back up where you fell. Keep everything.'],
-      ['normal', zh ? '普通' : 'Normal', zh ? '在落脚处复活，物品留在倒下的地方。' : 'Return home. Your belongings stay where you fell.'],
-      ['hardcore', zh ? '极限' : 'Hardcore', zh ? '只有一条命，珍惜每一步。' : 'One life. Make every step count.'],
+      ['easy', say3('Easy', '简单'), say3('Get back up where you fell. Keep everything.', '倒下后原地起身，东西都在。')],
+      ['normal', say3('Normal', '普通'), say3('Return home. Your belongings stay where you fell.', '在落脚处复活，物品留在倒下的地方。')],
+      ['hardcore', say3('Hardcore', '极限'), say3('One life. Make every step count.', '只有一条命，珍惜每一步。')],
     ]
-    const pick = `<section class="cv-journey-section" aria-labelledby="cvDifficultyTitle"><h2 id="cvDifficultyTitle">${zh ? '以自己的节奏冒险' : 'Adventure at your own pace'}</h2><div class="cv-diff">${levels.map(([id, name, note]) => `<button type="button" class="cv-difficulty-card${this.difficulty === id ? ' chosen' : ''}" data-diff="${id}" aria-pressed="${this.difficulty === id}"><span class="cv-difficulty-mark cv-difficulty-mark--${id}" aria-hidden="true"></span><span class="cv-difficulty-copy"><b>${name}</b><small>${note}</small></span><span class="cv-choice-check" aria-hidden="true"></span></button>`).join('')}</div></section>`
+    const pick = `<section class="cv-journey-section" aria-labelledby="cvDifficultyTitle"><h2 id="cvDifficultyTitle">${say3('Adventure at your own pace', '以自己的节奏冒险')}</h2><div class="cv-diff">${levels.map(([id, name, note]) => `<button type="button" class="cv-difficulty-card${this.difficulty === id ? ' chosen' : ''}" data-diff="${id}" aria-pressed="${this.difficulty === id}"><span class="cv-difficulty-mark cv-difficulty-mark--${id}" aria-hidden="true"></span><span class="cv-difficulty-copy"><b>${name}</b><small>${note}</small></span><span class="cv-choice-check" aria-hidden="true"></span></button>`).join('')}</div></section>`
     const cards = SLOTS.map((slot) => {
       const data = this.slots[slot - 1]
       const selected = this.newSlot === slot
       const label = t('cvSlot').replace('{n}', String(slot))
       return `<div class="cv-slot cv-save-choice${selected ? ' selected' : ''}${data ? '' : ' empty'}">
-        <button type="button" class="cv-slot-pick" data-pick-slot="${slot}" aria-pressed="${selected}"><span class="cv-save-mark" aria-hidden="true"><i></i></span><span class="cv-slot-copy"><b>${label}</b><small>${data ? esc(this.line(data.summary)) : zh ? '一段新的故事' : 'A fresh story'}</small></span><span class="cv-choice-check" aria-hidden="true"></span></button>
+        <button type="button" class="cv-slot-pick" data-pick-slot="${slot}" aria-pressed="${selected}"><span class="cv-save-mark" aria-hidden="true"><i></i></span><span class="cv-slot-copy"><b>${label}</b><small>${data ? esc(this.line(data.summary)) : say3('A fresh story', '一段新的故事')}</small></span><span class="cv-choice-check" aria-hidden="true"></span></button>
         <div class="cv-sacts">${data ? `<button type="button" class="cv-btn small" data-act="export" data-slot="${slot}" title="${esc(t('cvExportTip'))}">${t('cvExport')}</button>` : `<span class="cv-empty-label">${t('cvEmpty')}</span>`}<button type="button" class="cv-btn small" data-act="import" data-slot="${slot}" title="${esc(t('cvImportTip'))}">${t('cvImport')}</button>${data ? `<button type="button" class="cv-btn small danger" data-act="delete" data-slot="${slot}">${t('cvDelete')}</button>` : ''}</div>
       </div>`
     }).join('')
-    const saves = `<section class="cv-journey-section" aria-labelledby="cvSaveTitle"><h2 id="cvSaveTitle">${zh ? '为故事留一个位置' : 'A place for your story'}</h2><div class="cv-slots cv-save-choices">${cards}</div><p class="cv-note muted">${t('cvNote')}</p></section>`
-    const workshop = game().cover?.workshopStart ? `<button type="button" class="cv-btn" id="cvWorkshop">${zh ? '创作工坊' : 'Creative workshop'}</button>` : ''
-    const footer = `<footer class="cv-new-footer">${hasLook ? `<button type="button" class="cv-btn cv-back" id="cvBack"><span class="cv-back-mark" aria-hidden="true"></span>${zh ? '返回装扮' : 'Back'}</button>` : tutorial}<span class="cv-start-note">${t('cvSlot').replace('{n}', String(this.newSlot))} · ${levels.find(([id]) => id === this.difficulty)![1]}</span>${workshop}<button type="button" class="cv-btn primary cv-continue" data-act="new" data-start="${this.newSlot}" data-slot="${this.newSlot}">${this.slots[this.newSlot - 1] ? zh ? '覆盖并出发' : 'Overwrite & begin' : zh ? '开始冒险' : 'Begin adventure'}<span class="cv-next-mark" aria-hidden="true"></span></button></footer>`
+    const saves = `<section class="cv-journey-section" aria-labelledby="cvSaveTitle"><h2 id="cvSaveTitle">${say3('A place for your story', '为故事留一个位置')}</h2><div class="cv-slots cv-save-choices">${cards}</div><p class="cv-note muted">${t('cvNote')}</p></section>`
+    const workshop = game().cover?.workshopStart ? `<button type="button" class="cv-btn" id="cvWorkshop">${say3('Creative workshop', '创作工坊')}</button>` : ''
+    const footer = `<footer class="cv-new-footer">${hasLook ? `<button type="button" class="cv-btn cv-back" id="cvBack"><span class="cv-back-mark" aria-hidden="true"></span>${say3('Back', '返回装扮')}</button>` : tutorial}<span class="cv-start-note">${t('cvSlot').replace('{n}', String(this.newSlot))} · ${levels.find(([id]) => id === this.difficulty)![1]}</span>${workshop}<button type="button" class="cv-btn primary cv-continue" data-act="new" data-start="${this.newSlot}" data-slot="${this.newSlot}">${this.slots[this.newSlot - 1] ? say3('Overwrite & begin', '覆盖并出发') : say3('Begin adventure', '开始冒险')}<span class="cv-next-mark" aria-hidden="true"></span></button></footer>`
     return nav + `<div class="cv-journey-page">${pick}${saves}</div>` + footer
   }
 
   private settingsHtml(): string {
     const cv = game().cover ?? {}
-    const zh = locale.value === 'zh'
     const filter = game().worldFilter ? `<div class="opt"><span>${t('optFilter')}</span><button id="cvFilter">${t({ off: 'filterOff', light: 'filterLight', full: 'filterFull' }[prefs.filter()])}</button></div>` : ''
-    const credit = cv.credit === false ? '' : `<div class="cv-credit">${cv.credit ? esc(tx(cv.credit)) : `${zh ? '美术与音乐：' : 'Art & music: '}<a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure</a> (CC0)`}</div>`
+    const credit = cv.credit === false ? '' : `<div class="cv-credit">${cv.credit ? esc(tx(cv.credit)) : `${say3('Art & music: ', '美术与音乐：')}<a href="https://pixel-boy.itch.io/ninja-adventure-asset-pack" target="_blank" rel="noopener">Ninja Adventure</a> (CC0)`}</div>`
     return `<div class="options cv-settings">
-      <div class="opt"><span>${t('language')}</span><button id="cvLang">${zh ? '中文 → English' : 'English → 中文'}</button></div>
+      <div class="opt"><span>${t('language')}</span><button id="cvLang">${localeName(locale.value)} → ${localeName(nextLocale(locale.value))}</button></div>
       <div class="opt"><span>${t('sound')}</span><button id="cvSound">${this.on.muted() ? t('off') : t('on')}</button></div>
       ${volumeRows('cv')}
       ${filter}

@@ -17,7 +17,7 @@ import { OwnModel, namedModder, ownModel } from './ownModel.ts'
 import { readSlot, writeSlot, type Slot } from './saves.ts'
 import { Cover } from './ui/cover.ts'
 import { DeathScreen } from './ui/death.ts'
-import { locale, prefs, relabelKeys, t, tx } from './ui/common.ts'
+import { loadFrench, locale, nextLocale, prefs, relabelKeys, say3, t, tx } from './ui/common.ts'
 import { actionOf, codeLabel, keyOf, keys, setLayout, type Action } from './keymap.ts'
 import { PanelTabs, type Panel } from './ui/paneltabs.ts'
 import { cycleAbility, keepSelection, quickAbilities, type Ability } from './ui/abilities.ts'
@@ -43,6 +43,8 @@ import './ui/fishing.css'
 import './ui/research.css'
 
 const PARAMS = new URLSearchParams(location.search)
+// the French table before anything is drawn in French
+if (locale.value === 'fr') await loadFrench(worldBase())
 /** Where this game's saves are kept (its own, beside other games' on the same page). */
 const WORLD = savesKey()
 const CREATOR_RELOAD = `${WORLD}:creatorReload`
@@ -106,7 +108,7 @@ function pickAbility(a: Ability): void {
   selectedAbility = a
   creationAim = undefined
   menu.creationTarget = undefined
-  hud.message(locale.value === 'zh' ? '点击目标，或按 Esc 取消。' : 'Click a target, or press Esc to cancel.', 'ai')
+  hud.message(say3('Click a target, or press Esc to cancel.', '点击目标，或按 Esc 取消。'), 'ai')
   syncAbilities()
 }
 
@@ -138,7 +140,7 @@ ownModel.listen((s, before) => {
 // dev-only hook for scripted testing from the console
 // development: lsw.god() toggles the player's invulnerability (lsw.god(true) / lsw.god(false)); ?god=1 turns it on at start
 if (import.meta.env.DEV) (window as unknown as { lsw: unknown }).lsw = { send, scene, get keymap() { return structuredClone(keys.map) }, god: (on?: boolean) => send({ t: 'debug', op: 'god', on }) }
-document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : 'en'
+document.documentElement.lang = locale.value === 'zh' ? 'zh-CN' : locale.value
 
 const dev = new ModConsole({
   patch: (id, patch) => send({ t: 'patch', id, patch }),
@@ -180,7 +182,8 @@ const menu = new Menu({
     send({ t: 'save' })
   },
   toggleLocale: () => {
-    locale.set(locale.value === 'en' ? 'zh' : 'en')
+    locale.set(nextLocale(locale.value))
+    if (locale.value === 'fr') void loadFrench(worldBase()).then(() => (hud.relabel(), minimap.relabel(), fishingHud.relabel(), research.relabel(), relabelAll()))
     hud.relabel()
     minimap.relabel()
     fishingHud.relabel()
@@ -260,10 +263,10 @@ function chooseCreationUse(id: string, use: string, target: string, item?: strin
   creationAim = { id, use, target, item }
   if (target === 'item') {
     const source = item ?? menu.creationItem(id)
-    if (source) menu.creationTarget = { id, use, item: source, label: locale.value === 'zh' ? '用在这件物品上' : 'Apply here' }
+    if (source) menu.creationTarget = { id, use, item: source, label: say3('Apply here', '用在这件物品上') }
     if (!menu.anyOpen) openTab('bag')
-    hud.message(locale.value === 'zh' ? '右键选择包里的目标物品，或点击地图上的物品。' : 'Right-click a target in your bag, or click an item in the world.', 'ai')
-  } else { menu.close(); hud.message(locale.value === 'zh' ? '点击要使用的目标。' : 'Click the target for this use.', 'ai') }
+    hud.message(say3('Right-click a target in your bag, or click an item in the world.', '右键选择包里的目标物品，或点击地图上的物品。'), 'ai')
+  } else { menu.close(); hud.message(say3('Click the target for this use.', '点击要使用的目标。'), 'ai') }
 }
 const fishingHud = new FishingHud()
 menu.muted = hud.muted
@@ -315,11 +318,11 @@ const panelTabs = new PanelTabs(
         { id: 'craft', name: t('craft'), action: 'craft' },
         ...(hasModule('classes')
           ? [
-              { id: 'skills', name: locale.value === 'zh' ? '技能树' : 'Skill tree', action: 'skills' },
+              { id: 'skills', name: say3('Skill tree', '技能树'), action: 'skills' },
               { id: 'skillPanel', name: t('skills'), action: 'skillPanel' },
             ]
           : []),
-        { id: 'quests', name: locale.value === 'zh' ? '任务' : 'Quests', action: 'quests' },
+        { id: 'quests', name: say3('Quests', '任务'), action: 'quests' },
         { id: 'journal', name: t('codex'), action: 'journal' },
         { id: 'map', name: t('worldMap'), action: 'map' },
       ] as { id: Panel; name: string; action: Action }[]
@@ -539,10 +542,11 @@ research.paintIcons = paintIcons
 research.changed = () => syncPause()
 research.announce = (who, problem) => {
   const e = lastFrame?.entities.find((x) => x.id === who)
-  const name = e ? tx(e.name) : locale.value === 'zh' ? '工匠' : 'The craftsperson'
+  const name = e ? tx(e.name) : say3('The craftsperson', '工匠')
   const zh = problem ? `✦ ${name}琢磨你的想法时遇到了问题，去找对方聊聊吧。` : `✦ ${name}把你的想法琢磨好了，去找对方聊聊吧。`
   const en = problem ? `✦ ${name} ran into trouble with your idea: talk to them about it.` : `✦ ${name} has worked out your idea: talk to them about it.`
-  hud.message(locale.value === 'zh' ? zh : en, 'ai')
+  const fr = problem ? `✦ ${name} a eu du mal avec votre idée : allez lui en parler.` : `✦ ${name} a mis au point votre idée : allez lui en parler.`
+  hud.message(locale.value === 'zh' ? zh : locale.value === 'fr' ? fr : en, 'ai')
 }
 fishingHud.paintIcon = (item) => paintIcons([item])
 menu.paintIcons = paintIcons
@@ -650,7 +654,7 @@ worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       break
     }
     case 'creatorApplied':
-      hud.message(locale.value === 'zh' ? `更新好了，${m.additions}项内容已经接入。` : `The update is ready: ${m.additions} additions.`, 'good')
+      hud.message(locale.value === 'zh' ? `更新好了，${m.additions}项内容已经接入。` : locale.value === 'fr' ? `La mise à jour est prête : ${m.additions} ajouts.` : `The update is ready: ${m.additions} additions.`, 'good')
       break
     case 'creatorBlocked':
       hud.message(typeof m.reply === 'string' ? m.reply : m.reply[locale.value] ?? m.reply.en, 'warn')
@@ -704,7 +708,7 @@ worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       if (tutorialRun && m.frame.map !== 'tutorial' && !cover.open) {
         tutorialRun = false
         // the note belongs to the title, which is drawn over the HUD: put it where the player can read it
-        const note = locale.value === 'zh' ? '教程完成！从标题页开始新游戏，进入主线。' : 'Tutorial complete! Start a new game from the title for the story.'
+        const note = say3('Tutorial complete! Start a new game from the title for the story.', '教程完成！从标题页开始新游戏，进入主线。')
         void cover.show().then(() => cover.note(note))
         break
       }
@@ -770,7 +774,7 @@ worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       void (slot ? writeSlot(WORLD, slot, { save: m.save, summary: m.summary, savedAt: m.save.savedAt }) : Promise.resolve()).then(() => afterSave.written())
       void kvSet(libraryKey(), m.library).then(storeSeq)
       // the tutorial on its own keeps no save; an automatic save says nothing
-      if (!cover.open && !quietSave && !m.auto) hud.message(slot ? t('savedSlot').replace('{n}', String(slot)) : locale.value === 'zh' ? '教程不保存进度。' : 'The tutorial keeps no save.', slot ? 'good' : undefined)
+      if (!cover.open && !quietSave && !m.auto) hud.message(slot ? t('savedSlot').replace('{n}', String(slot)) : say3('The tutorial keeps no save.', '教程不保存进度。'), slot ? 'good' : undefined)
       quietSave = false
       break
     case 'library':
@@ -830,7 +834,7 @@ worker.onmessage = (ev: MessageEvent<FromWorker>) => {
       if (menu.menuOpen && (menu.tab === 'craft' || menu.tab === 'shop' || menu.tab === 'station')) menu.render()
       break
     case 'creating':
-      hud.message(`✦ ${t('creating')}: ${m.names.map((n) => tx(n)).join(locale.value === 'zh' ? '、' : ', ')}…`, 'ai')
+      hud.message(`✦ ${t('creating')}: ${m.names.map((n) => tx(n)).join(say3(', ', '、'))}…`, 'ai')
       break
     case 'loading':
       break
@@ -899,7 +903,8 @@ const cover = new Cover(WORLD, {
     send({ t: 'backdrop', base: worldBase(), at: { map: s.map, x, y }, hour: s.hour, library })
   },
   toggleLocale: () => {
-    locale.set(locale.value === 'en' ? 'zh' : 'en')
+    locale.set(nextLocale(locale.value))
+    if (locale.value === 'fr') void loadFrench(worldBase()).then(() => (hud.relabel(), minimap.relabel(), fishingHud.relabel(), research.relabel(), relabelAll()))
     hud.relabel()
     minimap.relabel()
     fishingHud.relabel()

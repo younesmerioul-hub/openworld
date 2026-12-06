@@ -6,7 +6,8 @@
 import type { Calendar } from './calendar.ts'
 import type { Engine } from './engine.ts'
 import { isA } from './ontology.ts'
-import type { Entity, Id, LineDef, Mood, NpcMemory, PropValue, ScheduleEntry, Text } from './types.ts'
+import type { Entity, Id, LineDef, Mood, NpcMemory, PropValue, ScheduleEntry, Text, Lang } from './types.ts'
+import { frSource } from './french.ts'
 import { TOPIC_DAYS, type World } from './world.ts'
 
 /** What a person remembers of talking: their own record (world-model.md §3). */
@@ -175,7 +176,7 @@ export function toldFavourite(e: Entity, who: Id | undefined): boolean {
 
 /** Fill the slots of a line: {player} {name} {friend:<id>} {fact:<key>} {item} {favourite}. */
 function fill(eng: Engine, e: Entity, t: Text, ctx: LineContext): Text {
-  const one = (s: string, locale: 'en' | 'zh') =>
+  const one = (s: string, locale: Lang) =>
     s.replace(/\{(player|name|item|favourite|friend:[^}]+|fact:[^}]+)\}/g, (_, slot: string) => {
       if (slot === 'player') return eng.nameOf({ e: eng.world.state.player }, locale)
       if (slot === 'name') return eng.nameOf({ e: e.id }, locale)
@@ -183,12 +184,14 @@ function fill(eng: Engine, e: Entity, t: Text, ctx: LineContext): Text {
       if (slot === 'favourite') {
         const f = favouriteOf(eng.world, e)
         const n = f ? eng.world.onto.resolve(f).name : undefined
-        return typeof n === 'string' ? n : (locale === 'zh' ? n?.zh : undefined) ?? n?.en ?? f ?? ''
+        return n === undefined ? f ?? '' : locale === 'fr' ? frSource(n) ?? (typeof n === 'string' ? n : n.en) : typeof n === 'string' ? n : (locale === 'zh' ? n.zh : undefined) ?? n.en
       }
       if (slot.startsWith('friend:')) return eng.nameOf({ e: slot.slice(7) }, locale)
       return String(eng.world.fact(slot.slice(5)) ?? '')
     })
-  return typeof t === 'string' ? one(t, 'en') : { en: one(t.en, 'en'), zh: t.zh ? one(t.zh, 'zh') : undefined }
+  const fr = frSource(t)
+  if (typeof t === 'string') return fr ? { en: one(t, 'en'), fr: one(fr, 'fr') } : one(t, 'en')
+  return { en: one(t.en, 'en'), zh: t.zh ? one(t.zh, 'zh') : undefined, ...(fr && { fr: one(fr, 'fr') }) }
 }
 
 /** The default when a person is handed something and has no line for it. */

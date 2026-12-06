@@ -7,7 +7,7 @@
 
 import type { Frame } from '@openworld/engine'
 import { hasModule, skillById } from '../game.ts'
-import { $, esc, kbd, locale, relabelKeys, t, tx } from './common.ts'
+import { $, esc, kbd, locale, relabelKeys, t, tx, say3 } from './common.ts'
 import type { Action } from '../keymap.ts'
 import { skillPng } from './skillIcons.ts'
 
@@ -47,7 +47,6 @@ export class SkillBar {
 
   onFrame(f: Frame): void {
     const bar = f.player.skillbar ?? []
-    const zh = locale.value === 'zh'
     // six empty slots say nothing to one who has learned no active skill yet: the bar comes with the first
     if (hasModule('classes')) $('#skillbar').classList.toggle('hidden', !bar.some(Boolean) && !f.player.actives?.length)
     // what is set where: redrawn only when it changes
@@ -64,7 +63,7 @@ export class SkillBar {
         const img = el.querySelector<HTMLImageElement>('.sb-icon')!
         if (def) img.src = skillPng(def.icon ?? def.id)
         img.hidden = !def
-        el.title = def ? `${tx(def.name)} — ${zh ? '冷却' : 'cooldown'} ${(def.active?.cooldown ?? 0) / 10}${zh ? ' 秒' : ' s'}\n${tx(def.doc)}\n${zh ? '右键移出技能栏' : 'Right click: take it out'}` : t('skillSlotEmpty')
+        el.title = def ? `${tx(def.name)} — ${say3('cooldown', '冷却')} ${(def.active?.cooldown ?? 0) / 10}${say3(' s', ' 秒')}\n${tx(def.doc)}\n${say3('Right click: take it out', '右键移出技能栏')}` : t('skillSlotEmpty')
       })
     }
     // the cooldowns: a dark sweep and the seconds left; a flash when it is ready again

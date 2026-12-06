@@ -6,7 +6,7 @@ import { mountWindow } from './components/index.ts'
 // worker's `trade`, `pocket` and `gift`); the panels show what the frame says now.
 
 import { stackKey, type Frame, type ItemInfo } from '@openworld/engine'
-import { $, esc, locale, tx } from './common.ts'
+import { $, esc, locale, say3, tx } from './common.ts'
 import { heartsOf } from './hearts.ts'
 
 export interface PeopleSend {
@@ -18,7 +18,7 @@ export interface PeopleSend {
   closeGift(): void
 }
 
-const L = (en: string, zh: string) => (locale.value === 'zh' ? zh : en)
+const L = (en: string, zh: string) => say3(en, zh)
 
 export class PeoplePanels {
   /** Paints item icons into [data-icon] slots (main.ts, from the textures). */
@@ -64,9 +64,8 @@ export class PeoplePanels {
     this.giftSig = sig
     $('#giftPanel').classList.toggle('hidden', !g)
     if (!g) return
-    const zh = locale.value === 'zh'
     const name = esc(tx(g.name))
-    const hearts = `<span class="hearts" title="${zh ? '好感' : 'Regard'} ${Math.round(g.affection)}/100">${heartsOf(g.affection).map((h) => `<i class="${h}"></i>`).join('')}</span>`
+    const hearts = `<span class="hearts" title="${say3('Regard', '好感')} ${Math.round(g.affection)}/100">${heartsOf(g.affection).map((h) => `<i class="${h}"></i>`).join('')}</span>`
     const warmth = (n: number, fav?: boolean) => (fav ? `<span class="gf-warmth fav" title="${L('The thing they like best', '他最喜欢的东西')}">★</span>` : `<span class="gf-warmth w${n}" title="${[L('A trifle', '小意思'), L('A kindness', '一份心意'), L('A treasure', '厚礼')][n - 1] ?? ''}">${'♥'.repeat(Math.max(1, Math.min(3, n)))}</span>`)
     const fav = g.favourite
     const secret = fav

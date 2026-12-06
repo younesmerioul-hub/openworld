@@ -24,7 +24,7 @@ import { QuestLog } from './questlog.ts'
 import { SkillPanel } from './skillpanel.ts'
 import { AiOptions } from './quality.ts'
 import { ContextMenu } from './context-menu.ts'
-import { $, SLOT_KEYS, controlsTable, esc, kbd, locale, prefs, t, tx, gearFrame, itemBadgeHtml, volumeRows, wireVolumes } from './common.ts'
+import { $, SLOT_KEYS, controlsTable, esc, kbd, locale, localeName, nextLocale, prefs, t, tx, gearFrame, itemBadgeHtml, volumeRows, wireVolumes, say3 } from './common.ts'
 import type { Panel } from './paneltabs.ts'
 import { KeysPage } from './keyspage.ts'
 import type { Action } from '../keymap.ts'
@@ -80,7 +80,7 @@ const GROUPS: Record<string, [string, string]> = {
   vessel: ['Vessels', '容器'], food: ['Food', '食物'], potion: ['Potions', '药水'], material: ['Materials', '材料'], seed: ['Seeds', '种子'],
   gem: ['Gems', '宝石'], valuable: ['Valuables', '珍宝'], relic: ['Relics', '圣物'], document: ['Documents', '文书'], key: ['Keys', '钥匙'], misc: ['Odds and ends', '杂物'],
 }
-const groupName = (g: string) => (GROUPS[g] ? GROUPS[g][locale.value === 'zh' ? 1 : 0] : g)
+const groupName = (g: string) => (GROUPS[g] ? say3(GROUPS[g][0], GROUPS[g][1]) : g)
 /** A creature's picture: its kind's own art (`creature:slime:fire_slime`), else its family's. */
 const actorKey = (e: CodexEntry) => {
   const leaf = e.id.split('/').pop()
@@ -654,7 +654,7 @@ export class Menu {
     if (this.tab === 'keys') body = '<div id="keysHost"></div>'
     if (this.tab !== 'keys') this.keysPage.hide()
     const progress = this.crafting && (this.tab === 'craft' || this.tab === 'shop' || this.tab === 'station')
-      ? `<div class="muted small" role="status">${locale.value === 'zh' ? '批量处理' : 'Batch progress'} ${this.crafting.done}/${this.crafting.total} · ${locale.value === 'zh' ? '关闭面板可停止' : 'Close this panel to stop'}</div>` : ''
+      ? `<div class="muted small" role="status">${say3('Batch progress', '批量处理')} ${this.crafting.done}/${this.crafting.total} · ${say3('Close this panel to stop', '关闭面板可停止')}</div>` : ''
     $('#menuSheet').innerHTML = head + progress + `<div class="tab-body">${body}</div>`
     mountWindow($('#menuSheet'), { size: this.tab === 'inventory' ? 'lg' : 'md', view: this.tab, onClose: () => this.close() })
     // (which page it is, for the page's own layout: the bag fits one screen, inventory.css)
@@ -840,7 +840,7 @@ export class Menu {
         const it = f.player.worn?.[el.dataset.wear!]
         if (!it) return
         if (this.picked !== undefined) { this.clearPicked(); this.render() }
-        this.contextMenu(e.clientX, e.clientY, it.id, [[locale.value === 'zh' ? '卸下' : 'Take off', () => this.send.wear(it.id)]])
+        this.contextMenu(e.clientX, e.clientY, it.id, [[say3('Take off', '卸下'), () => this.send.wear(it.id)]])
       }
     })
     $('#menuSheet').querySelectorAll<HTMLElement>('.inv [data-i]').forEach((el) => {
@@ -871,10 +871,9 @@ export class Menu {
           return
         }
         if (this.picked !== undefined) (this.clearPicked(), this.render())
-        const zh = locale.value === 'zh'
         // a worn piece alone in its slot comes off; otherwise one (another of the stack) goes on
         const off = !!s.worn && s.count === 1
-        const wear: [string, () => void][] = !s.item.props.slot ? [] : [[off ? (zh ? '卸下' : 'Take off') : s.item.props.slot === 'arm' ? (zh ? '装备到副手' : 'Wear in the off hand') : s.item.props.slot === 'weapon' ? (zh ? '装备到主手' : 'Ready in the main hand') : (zh ? '装备' : 'Wear'), () => this.send.wear(s.item.id, !off)]]
+        const wear: [string, () => void][] = !s.item.props.slot ? [] : [[off ? (say3('Take off', '卸下')) : s.item.props.slot === 'arm' ? (say3('Wear in the off hand', '装备到副手')) : s.item.props.slot === 'weapon' ? (say3('Ready in the main hand', '装备到主手')) : (say3('Wear', '装备')), () => this.send.wear(s.item.id, !off)]]
         this.contextMenu(e.clientX, e.clientY, s.item.id, [...wear, [t('dropHere'), () => this.send.drop(i, true, { item: s.item.id, count: s.count, sourceCount: s.count })]])
       }
     })
@@ -1019,7 +1018,7 @@ export class Menu {
 
   private optionsHtml(): string {
     return `<div class="options">
-      <div class="opt"><span>${t('language')}</span><button id="oLang">${locale.value === 'zh' ? '中文 → English' : 'English → 中文'}</button></div>
+      <div class="opt"><span>${t('language')}</span><button id="oLang">${localeName(locale.value)} → ${localeName(nextLocale(locale.value))}</button></div>
       <div class="opt"><span>${t('sound')}</span><button id="oSound">${this.muted ? t('off') : t('on')}</button></div>
       ${volumeRows('o')}
       <div class="opt"><span>${t('optTracker')}</span><button id="oTracker">${prefs.get('tracker') ? t('on') : t('off')}</button></div>
@@ -1131,11 +1130,10 @@ export class Menu {
       return `<div class="slot${i >= cap ? ' off' : ''}" ${s ? `data-c="${s[0].id}" data-item="${s[0].id}"` : ''}>${s ? `<div class="icon" data-icon="${s[0].id}"></div>${itemBadgeHtml(s[0])}${s.length > 1 ? `<span class="count">${s.length}</span>` : ''}` : ''}</div>`
     })
     const bag = f.player.slots
-    const zh = locale.value === 'zh'
-    const action = moving?.from === 'bag' ? (zh ? '正在存放' : 'Storing') : (zh ? '正在取出' : 'Taking')
+    const action = moving?.from === 'bag' ? (say3('Storing', '正在存放')) : (say3('Taking', '正在取出'))
     const hint = moving
-      ? `${action}… ${moving.done} / ${moving.total} · ${zh ? '关闭箱子可停止' : 'Close to stop'}`
-      : (zh ? '点击：整堆移到另一边 · Shift+点击：移一个 · 右键：更多' : 'Click: the stack across · Shift+click: one · right click: more')
+      ? `${action}… ${moving.done} / ${moving.total} · ${say3('Close to stop', '关闭箱子可停止')}`
+      : (say3('Click: the stack across · Shift+click: one · right click: more', '点击：整堆移到另一边 · Shift+点击：移一个 · 右键：更多'))
     $('#chestSheet').innerHTML = `
       <div class="jhead"><b>${esc(tx(c.name))}</b><span class="muted small">${stacks.length} / ${c.capacity ?? '∞'}</span><button class="x" id="cClose">✕</button></div>
       <div class="tab-body chest-body"><div class="inv chest-grid">${chunk(chestCells, ROW).map((r) => `<div class="grid-row">${r.join('')}</div>`).join('')}</div>

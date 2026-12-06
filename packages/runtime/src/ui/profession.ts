@@ -7,7 +7,7 @@ import { mountWindow, confirmDialog } from './components/index.ts'
 import type { Frame } from '@openworld/engine'
 import { ADVANCE_LEVELS, ADVANCE_POINTS, PROFESSION_LEVEL, thirdOf } from '@openworld/modules'
 import { game } from '../game.ts'
-import { $, esc, locale, t, tx } from './common.ts'
+import { $, esc, say3, t, tx } from './common.ts'
 import { skillArt } from './skillIcons.ts'
 
 export class ProfessionPanel {
@@ -53,7 +53,7 @@ export class ProfessionPanel {
       return `<div class="pf-card${mine ? ' mine' : ''}">
         <div class="pf-icon">${skillArt(p.icon)}</div>
         <div class="pf-body"><b>${esc(tx(p.name))}</b><div class="pf-doc">${esc(tx(p.doc))}</div>
-          <div class="pf-meta">${t('profKit')}: ${[p.weapon, p.offhand].filter((x) => x?.name).map((x) => esc(tx(x!.name))).join(locale.value === 'zh' ? '、' : ', ')} · ${nodes.length} ${t('profNodes')}</div></div>
+          <div class="pf-meta">${t('profKit')}: ${[p.weapon, p.offhand].filter((x) => x?.name).map((x) => esc(tx(x!.name))).join(say3(', ', '、'))} · ${nodes.length} ${t('profNodes')}</div></div>
         <div class="pf-act">${action}</div>
       </div>`
     }).join('')

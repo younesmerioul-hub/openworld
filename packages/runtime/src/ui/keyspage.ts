@@ -6,7 +6,7 @@
 
 import { game, hasModule } from '../game.ts'
 import { ACTION_NAME, GROUPS, bind, bindable, bindingLabel, changed, clone, codeLabel, defaultKeys, equal, holder, keys, reset, unbind, type Action, type Binding, type Keymap } from '../keymap.ts'
-import { esc, locale } from './common.ts'
+import { esc, locale, say3 } from './common.ts'
 
 /** The actions only the classes module's games have (the skill bar, the skill tree and panel, the dash). */
 const CLASSES: Action[] = ['dash', 'cast1', 'cast2', 'cast3', 'cast4', 'cast5', 'cast6', 'skills', 'skillPanel']
@@ -16,8 +16,8 @@ const MODIFIERS = new Set(['ShiftLeft', 'ShiftRight', 'ControlLeft', 'ControlRig
 /** Held keys and steps: never with Shift (Shift is the walk's). */
 const PLAIN: Action[] = ['up', 'down', 'left', 'right', 'walk']
 
-const W = (en: string, zh: string) => (locale.value === 'zh' ? zh : en)
-const nameOf = (a: Action) => ACTION_NAME[a][locale.value === 'zh' ? 1 : 0]
+const W = (en: string, zh: string) => say3(en, zh)
+const nameOf = (a: Action) => say3(ACTION_NAME[a][0], ACTION_NAME[a][1])
 
 export class KeysPage {
   /** The keys as this page has them, saved or not. */
@@ -79,7 +79,7 @@ export class KeysPage {
         .filter((a) => a !== 'companion' || hasCompanion())
         .map((a) => `<div class="kp-row${changed(m, a) ? ' changed' : ''}"><span>${esc(nameOf(a))}</span>${slotBtn(a, 0)}${slotBtn(a, 1)}${resetBtn(a)}</div>`)
         .join('')
-      return `<h4>${esc(g.name[L === 'zh' ? 1 : 0])}</h4>${rows}`
+      return `<h4>${esc(say3(g.name[0], g.name[1]))}</h4>${rows}`
     }).join('')
     const t = this.trading
     const prompt = t

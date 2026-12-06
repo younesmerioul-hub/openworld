@@ -8,7 +8,7 @@ import { bindSlotKeys, itemSlotHtml, placeFloating, windowManager } from './comp
 import { xpToNext, type Frame, type FxEvent, type ItemInfo, type Mood, type TalkOption, type Text } from '@openworld/engine'
 import { catalog, game, hasModule, itemIconSignature, ontology } from '../game.ts'
 import { artEpoch, assetUrl, cssAssetUrl } from '../render/assets.ts'
-import { $, MOOD_GLYPH, SLOT_KEYS, esc, kbd, locale, prefs, t, tx, gearFrame, itemBadgeHtml } from './common.ts'
+import { $, MOOD_GLYPH, SLOT_KEYS, esc, kbd, locale, prefs, t, tx, gearFrame, itemBadgeHtml, say3 } from './common.ts'
 import type { Action } from '../keymap.ts'
 import { skillPng } from './skillIcons.ts'
 import { heartsOf } from './hearts.ts'
@@ -168,7 +168,7 @@ export class Hud {
     const dialog = $('#dialog')
     dialog.tabIndex = -1
     dialog.setAttribute('role', 'dialog')
-    dialog.setAttribute('aria-label', locale.value === 'zh' ? '对话' : 'Dialogue')
+    dialog.setAttribute('aria-label', say3('Dialogue', '对话'))
     windowManager().register(dialog, dialog, { mode: 'modal', onClose: () => {
       if (this.questionShown) this.answer(false)
       else if (this.talkOpen) { if (!this.arrestOpen) this.send.closeTalk() }
@@ -237,11 +237,11 @@ export class Hud {
     const hh = Math.floor(f.hour)
     const mm = Math.floor((f.hour - hh) * 6) * 10 // Stardew's clock moves in 10-minute steps
     const zh = locale.value === 'zh'
-    const time = zh ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`
+    const time = zh || locale.value === 'fr' ? `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}` : `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'am' : 'pm'}`
     const sig = `${locale.value}|${c.day}|${c.weather}|${time}`
     if (sig === this.clockSig) return
     this.clockSig = sig
-    $('#cbDate').textContent = zh ? `第 ${c.day} 天` : `Day ${c.day}`
+    $('#cbDate').textContent = zh ? `第 ${c.day} 天` : locale.value === 'fr' ? `Jour ${c.day}` : `Day ${c.day}`
     // the moon from sunset (two hours before the night's dusk) to an hour after its dawn: 19–6 at first, earlier as the night grows
     const { dusk, dawn } = f.night
     const night = f.hour < dawn + 1 || f.hour >= dusk - 2
@@ -303,7 +303,7 @@ export class Hud {
       .sort((a, b) => Math.hypot(a.x - f.player.x, a.y - f.player.y) - Math.hypot(b.x - f.player.x, b.y - f.player.y))[0]
     $('#sinBoss').classList.toggle('hidden', !boss || !!f.scene)
     if (!boss?.boss) { this.bossId = ''; return }
-    const b = boss.boss, zh = locale.value === 'zh'
+    const b = boss.boss
     const panel = $('#sinBoss'), hp = Math.max(0, boss.hp ?? 0), max = boss.maxHp || 1, percent = Math.min(100, 100 * hp / max)
     const now = performance.now()
     if (this.bossId !== boss.id || f.tick < this.bossTick || hp > this.bossHp) this.bossTrail = percent
@@ -314,9 +314,9 @@ export class Hud {
     panel.classList.toggle('awakened', b.phase > 1)
     panel.classList.toggle('casting', !!b.warning)
     panel.classList.toggle('struck', now - this.bossHitAt < 160)
-    $('#sinEpithet').textContent = zh ? '首  领' : 'B O S S'
+    $('#sinEpithet').textContent = say3('B O S S', '首  领')
     $('#sinName').textContent = tx(boss.name)
-    $('#sinPhase').textContent = b.phase > 2 ? zh ? 'Ⅲ / 狂怒' : 'III / FURY' : b.phase > 1 ? zh ? 'Ⅱ / 觉醒' : 'II / AWAKENED' : zh ? 'Ⅰ / 降临' : 'I / ARRIVED'
+    $('#sinPhase').textContent = b.phase > 2 ? say3('III / FURY', 'Ⅲ / 狂怒') : b.phase > 1 ? say3('II / AWAKENED', 'Ⅱ / 觉醒') : say3('I / ARRIVED', 'Ⅰ / 降临')
     $('#sinHealth').style.width = `${percent}%`
     $('#sinDamage').style.width = `${this.bossTrail}%`
     $('#sinHp').textContent = `${Math.ceil(hp).toLocaleString('en-US')} / ${max.toLocaleString('en-US')}`
@@ -333,8 +333,8 @@ export class Hud {
     }
     panel.querySelector('.sin-seals')!.classList.toggle('hidden', !b.seal)
     panel.querySelectorAll<HTMLElement>('[data-seal]').forEach((e) => e.classList.toggle('active', Number(e.dataset.seal) === b.seal))
-    $('#sinCast').textContent = b.warning ? tx(b.warning.name) : zh ? '观察起手 · 抓住收招空隙' : 'Watch the wind-up · Strike during recovery'
-    $('#sinCastState').textContent = b.warning ? zh ? '蓄势 / 离开标记区域' : 'WIND-UP / EVADE' : b.phase > 1 ? zh ? '伤害与攻势强化' : 'EMPOWERED' : ' '
+    $('#sinCast').textContent = b.warning ? tx(b.warning.name) : say3('Watch the wind-up · Strike during recovery', '观察起手 · 抓住收招空隙')
+    $('#sinCastState').textContent = b.warning ? say3('WIND-UP / EVADE', '蓄势 / 离开标记区域') : b.phase > 1 ? say3('EMPOWERED', '伤害与攻势强化') : ' '
     $('#sinCastProgress').style.width = `${(b.warning?.progress ?? 0) * 100}%`
   }
 
@@ -362,7 +362,7 @@ export class Hud {
       .querySelectorAll<HTMLElement>('[data-slot]')
       .forEach((el) => (el.onclick = () => this.send.select(Number(el.dataset.slot))))
     // the off hand beside the toolbar (a shield worn there), greyed while it does not work
-    $('#offhandBar').innerHTML = `<div class="slot${off && !off.works ? ' off' : ''}${gearFrame(off)}" title="${locale.value === 'zh' ? '副手' : 'Off hand'}"${off ? ` data-item="${off.id}"` : ''}>${off ? `<div class="icon" data-icon="${off.id}"></div>` : '<span class="ghost">🛡</span>'}</div>`
+    $('#offhandBar').innerHTML = `<div class="slot${off && !off.works ? ' off' : ''}${gearFrame(off)}" title="${say3('Off hand', '副手')}"${off ? ` data-item="${off.id}"` : ''}>${off ? `<div class="icon" data-icon="${off.id}"></div>` : '<span class="ghost">🛡</span>'}</div>`
     this.paintIcons?.(icons)
   }
 
@@ -711,7 +711,7 @@ export class Hud {
     if (q.sin) {
       const sin = document.createElement('div')
       sin.className = 'dsin'
-      sin.textContent = t('sinWarn').replace('{deed}', q.sin.deeds.map(tx).join(locale.value === 'zh' ? '、' : ', ')).replace('{n}', String(q.sin.toll))
+      sin.textContent = t('sinWarn').replace('{deed}', q.sin.deeds.map(tx).join(say3(', ', '、'))).replace('{n}', String(q.sin.toll))
       $('#dLine').append(sin)
     }
     this.typedAll = true
@@ -793,10 +793,10 @@ export class Hud {
     const who = f.entities.find((e) => e.id === tk.who)
     const zh = locale.value === 'zh'
     // a talk the panel opened without a line (a guard stopping one): the guard's words
-    if (box.classList.contains('hidden')) this.openDialog(tk.who, who ? tx(who.name) : '', tk.arrest ? (zh ? `你欠守卫队 ${tk.bounty ?? 0}。` : `You owe the watch ${tk.bounty ?? 0}.`) : '…')
+    if (box.classList.contains('hidden')) this.openDialog(tk.who, who ? tx(who.name) : '', tk.arrest ? (zh ? `你欠守卫队 ${tk.bounty ?? 0}。` : locale.value === 'fr' ? `Vous devez ${tk.bounty ?? 0} au guet.` : `You owe the watch ${tk.bounty ?? 0}.`) : '…')
     // their regard as ten hearts (hearts.ts): how near one is to their full regard
-    const hearts = tk.affection === undefined ? '' : `<span class="hearts" title="${zh ? '好感' : 'Regard'} ${Math.round(tk.affection)}/100">${heartsOf(tk.affection).map((h) => `<i class="${h}"></i>`).join('')}</span>`
-    $('#dName').innerHTML = `${esc(who ? tx(who.name) : tx(tk.name))} <span class="regard r-${esc(tx(tk.regard).replace(/\s/g, ''))}">${esc(tx(tk.regard))}</span>${hearts}${tk.grudge ? ` <span class="grudge">${esc(tx(tk.grudge))}</span>` : ''}${tk.bounty ? ` <span class="grudge">${zh ? '悬赏' : 'bounty'} ${tk.bounty}</span>` : ''}`
+    const hearts = tk.affection === undefined ? '' : `<span class="hearts" title="${say3('Regard', '好感')} ${Math.round(tk.affection)}/100">${heartsOf(tk.affection).map((h) => `<i class="${h}"></i>`).join('')}</span>`
+    $('#dName').innerHTML = `${esc(who ? tx(who.name) : tx(tk.name))} <span class="regard r-${esc(tx(tk.regard).replace(/\s/g, ''))}">${esc(tx(tk.regard))}</span>${hearts}${tk.grudge ? ` <span class="grudge">${esc(tx(tk.grudge))}</span>` : ''}${tk.bounty ? ` <span class="grudge">${say3('bounty', '悬赏')} ${tk.bounty}</span>` : ''}`
     const verbs: TalkOption[] = [...tk.verbs, ...(!tk.arrest && tk.crafts && this.send.research ? [{ id: 'research', group: 'other', label: { en: 'Make something together…', zh: '一起琢磨点新东西……' } }] : []), ...(tk.arrest ? [] : [{ id: 'bye', group: 'bye', label: { en: 'Goodbye.', zh: '再见。' } }])]
     // the verbs in one grid of equal cells, each group's together in the order they come (the quests' first), the
     // numbers running on; goodbye takes the last cell, and the whole last row when it would sit there alone
@@ -838,9 +838,9 @@ export class Hud {
     if (sig === this.socialSig) return
     this.socialSig = sig
     const parts = [
-      st.includes('sneaking') ? `<span class="ss sneak" title="V">👣 ${zh ? '潜行' : 'Sneaking'}</span>` : '',
-      st.includes('drawn') ? `<span class="ss drawn" title="X">⚔ ${zh ? '已拔武器' : 'Weapon drawn'}</span>` : '',
-      w ? `<span class="ss wanted">⚑ ${zh ? `${tx(w.by)}悬赏 ${w.bounty}` : `Wanted by ${tx(w.by)}: ${w.bounty}`}</span>` : '',
+      st.includes('sneaking') ? `<span class="ss sneak" title="V">👣 ${say3('Sneaking', '潜行')}</span>` : '',
+      st.includes('drawn') ? `<span class="ss drawn" title="X">⚔ ${say3('Weapon drawn', '已拔武器')}</span>` : '',
+      w ? `<span class="ss wanted">⚑ ${zh ? `${tx(w.by)}悬赏 ${w.bounty}` : locale.value === 'fr' ? `Recherché par ${tx(w.by)} : ${w.bounty}` : `Wanted by ${tx(w.by)}: ${w.bounty}`}</span>` : '',
       // the purse is the society module's (its coin the world's): a game without it keeps none
       hasModule('society') ? `<span class="ss coin" title="${esc(this.coinName())}">⊕ ${f.player.purse}</span>` : '',
     ]

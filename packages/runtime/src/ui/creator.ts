@@ -7,7 +7,7 @@ import { game } from '../game.ts'
 import type { Look, Mood } from '@openworld/engine'
 import { FH, FW, composeSprite } from '../assets/figure/sprite.ts'
 import { portraitOf, preparePortrait } from '../assets/figure/index.ts'
-import { esc, locale, tx } from './common.ts'
+import { esc, locale, tx, say3 } from './common.ts'
 
 /** Slots a look may leave empty. */
 const OPTIONAL = new Set(['hat', 'beard', 'mark', 'glasses', 'age', 'legs', 'shoes'])
@@ -139,34 +139,34 @@ export class Creator {
       .filter((s) => this.tab === 'clothing' ? CLOTHING.has(s) : !CLOTHING.has(s))
       .map((slot) => {
         const id = this.look.parts[slot]
-        const name = id ? tx(game().looks.parts[id].name) : zh ? '无' : 'none'
-        const label = SLOT_NAMES[slot]?.[zh ? 1 : 0] ?? slot
+        const name = id ? tx(game().looks.parts[id].name) : say3('none', '无')
+        const label = (SLOT_NAMES[slot] && say3(SLOT_NAMES[slot][0], SLOT_NAMES[slot][1])) ?? slot
         const options = this.options(slot)
         const index = options.indexOf(id ?? null) + 1
         return `<div class="cr-row"><span class="cr-label">${esc(label)}</span>
-          <span class="cr-pick"><button type="button" class="cr-arrow" data-step="${slot}" data-by="-1" data-cr-focus="${slot}-previous" aria-label="${esc(zh ? `上一款${label}` : `Previous ${label.toLowerCase()}`)}"><span class="cr-chevron cr-chevron--left" aria-hidden="true"></span></button><span class="cr-choice"><span class="cr-val">${esc(name)}</span><span class="cr-index">${index} / ${options.length}</span></span><button type="button" class="cr-arrow" data-step="${slot}" data-by="1" data-cr-focus="${slot}-next" aria-label="${esc(zh ? `下一款${label}` : `Next ${label.toLowerCase()}`)}"><span class="cr-chevron" aria-hidden="true"></span></button></span></div>`
+          <span class="cr-pick"><button type="button" class="cr-arrow" data-step="${slot}" data-by="-1" data-cr-focus="${slot}-previous" aria-label="${esc(zh ? `上一款${label}` : locale.value === 'fr' ? `${label} précédent` : `Previous ${label.toLowerCase()}`)}"><span class="cr-chevron cr-chevron--left" aria-hidden="true"></span></button><span class="cr-choice"><span class="cr-val">${esc(name)}</span><span class="cr-index">${index} / ${options.length}</span></span><button type="button" class="cr-arrow" data-step="${slot}" data-by="1" data-cr-focus="${slot}-next" aria-label="${esc(zh ? `下一款${label}` : locale.value === 'fr' ? `${label} suivant` : `Next ${label.toLowerCase()}`)}"><span class="cr-chevron" aria-hidden="true"></span></button></span></div>`
       })
       .join('')
     const colours = COLOUR_ROWS.filter(([key]) => !key.includes('.') || this.look.parts[key.split('.')[0]])
       .map(([key, families, en, cn]) => {
         const sw = Object.entries(game().looks.colors)
           .filter(([, c]) => c.for.some((f) => families.includes(f)))
-          .map(([id, c]) => `<button type="button" class="cr-sw${this.colourOf(key) === id ? ' on' : ''}" style="--cr-colour:${c.hex}" title="${esc(tx(c.name))}" aria-label="${esc(`${zh ? cn : en}: ${tx(c.name)}`)}" aria-pressed="${this.colourOf(key) === id}" data-cr-focus="${key}-${id}" data-key="${key}" data-colour="${id}"></button>`)
+          .map(([id, c]) => `<button type="button" class="cr-sw${this.colourOf(key) === id ? ' on' : ''}" style="--cr-colour:${c.hex}" title="${esc(tx(c.name))}" aria-label="${esc(`${say3(en, cn)}: ${tx(c.name)}`)}" aria-pressed="${this.colourOf(key) === id}" data-cr-focus="${key}-${id}" data-key="${key}" data-colour="${id}"></button>`)
           .join('')
-        return `<div class="cr-row cr-colour-row"><span class="cr-label">${zh ? cn : en}</span><span class="cr-sws" role="group" aria-label="${zh ? cn : en}">${sw}</span></div>`
+        return `<div class="cr-row cr-colour-row"><span class="cr-label">${say3(en, cn)}</span><span class="cr-sws" role="group" aria-label="${say3(en, cn)}">${sw}</span></div>`
       })
       .join('')
     const bodies = Object.entries(game().looks.bodies)
       .filter(([, b]) => b.age === 'adult')
       .map(([id, b]) => `<button type="button" class="cr-body${this.look.body === id ? ' primary' : ''}" data-body="${id}" data-cr-focus="body-${id}" aria-pressed="${this.look.body === id}">${esc(tx(b.name))}</button>`)
       .join('')
-    const moods = MOODS.map((m) => `<button type="button" class="cr-mood${this.mood === m ? ' on' : ''}" data-mood="${m}" data-cr-focus="mood-${m}" aria-label="${MOOD_NAMES[m][zh ? 1 : 0]}" title="${MOOD_NAMES[m][zh ? 1 : 0]}" aria-pressed="${this.mood === m}">${moodIcon(m)}</button>`).join('')
-    const tabs = CREATOR_TABS.map(([id, en, cn]) => `<button type="button" role="tab" class="cr-tab" id="${this.id}-${id}" aria-controls="${this.id}-panel" aria-selected="${this.tab === id}" tabindex="${this.tab === id ? 0 : -1}" data-cr-tab="${id}" data-cr-focus="tab-${id}">${pixelIcon(id)}<span>${zh ? cn : en}</span></button>`).join('')
-    const body = `<div class="cr-row cr-body-row"><span class="cr-label">${zh ? '体型' : 'Body'}</span><span class="cr-bodies" role="group" aria-label="${zh ? '体型' : 'Body'}">${bodies}</span></div>`
+    const moods = MOODS.map((m) => `<button type="button" class="cr-mood${this.mood === m ? ' on' : ''}" data-mood="${m}" data-cr-focus="mood-${m}" aria-label="${say3(MOOD_NAMES[m][0], MOOD_NAMES[m][1])}" title="${say3(MOOD_NAMES[m][0], MOOD_NAMES[m][1])}" aria-pressed="${this.mood === m}">${moodIcon(m)}</button>`).join('')
+    const tabs = CREATOR_TABS.map(([id, en, cn]) => `<button type="button" role="tab" class="cr-tab" id="${this.id}-${id}" aria-controls="${this.id}-panel" aria-selected="${this.tab === id}" tabindex="${this.tab === id ? 0 : -1}" data-cr-tab="${id}" data-cr-focus="tab-${id}">${pixelIcon(id)}<span>${say3(en, cn)}</span></button>`).join('')
+    const body = `<div class="cr-row cr-body-row"><span class="cr-label">${say3('Body', '体型')}</span><span class="cr-bodies" role="group" aria-label="${say3('Body', '体型')}">${bodies}</span></div>`
     this.root.innerHTML = `<div class="creator">
-      <div class="cr-preview"><div class="cr-scene"><div class="cr-scene-sun" aria-hidden="true"></div><div class="cr-scene-hills" aria-hidden="true"></div><div class="cr-scene-field" aria-hidden="true"></div><div class="cr-scene-path" aria-hidden="true"></div><canvas class="cr-bust" width="1" height="1" role="img" aria-label="${zh ? '角色立绘' : 'Character portrait'}"></canvas><div class="cr-sprite-frame"><canvas class="cr-sprite" width="${FW}" height="${FH}" role="img" aria-label="${zh ? '行走预览' : 'Walking preview'}"></canvas></div></div>
-        <div class="cr-preview-details"><div class="cr-moods" role="group" aria-label="${zh ? '表情预览' : 'Preview expression'}">${moods}</div><div class="cr-words">${esc(zh ? words.zh : words.en)}</div><button type="button" class="cr-random" data-random data-cr-focus="random">${pixelIcon('dice')}<span>${zh ? '随机外观' : 'Surprise me'}</span></button></div></div>
-      <div class="cr-controls"><div class="cr-tabs" role="tablist" aria-label="${zh ? '外观分类' : 'Appearance categories'}">${tabs}</div><div class="cr-panel" role="tabpanel" id="${this.id}-panel" aria-labelledby="${this.id}-${this.tab}">${this.tab === 'palette' ? colours : `${this.tab === 'appearance' ? body : ''}${rows}`}</div></div>
+      <div class="cr-preview"><div class="cr-scene"><div class="cr-scene-sun" aria-hidden="true"></div><div class="cr-scene-hills" aria-hidden="true"></div><div class="cr-scene-field" aria-hidden="true"></div><div class="cr-scene-path" aria-hidden="true"></div><canvas class="cr-bust" width="1" height="1" role="img" aria-label="${say3('Character portrait', '角色立绘')}"></canvas><div class="cr-sprite-frame"><canvas class="cr-sprite" width="${FW}" height="${FH}" role="img" aria-label="${say3('Walking preview', '行走预览')}"></canvas></div></div>
+        <div class="cr-preview-details"><div class="cr-moods" role="group" aria-label="${say3('Preview expression', '表情预览')}">${moods}</div><div class="cr-words">${esc(say3(words.en, words.zh))}</div><button type="button" class="cr-random" data-random data-cr-focus="random">${pixelIcon('dice')}<span>${say3('Surprise me', '随机外观')}</span></button></div></div>
+      <div class="cr-controls"><div class="cr-tabs" role="tablist" aria-label="${say3('Appearance categories', '外观分类')}">${tabs}</div><div class="cr-panel" role="tabpanel" id="${this.id}-panel" aria-labelledby="${this.id}-${this.tab}">${this.tab === 'palette' ? colours : `${this.tab === 'appearance' ? body : ''}${rows}`}</div></div>
     </div>`
     this.root.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => (b.onclick = () => this.step(b.dataset.step!, Number(b.dataset.by))))
     this.root.querySelectorAll<HTMLButtonElement>('[data-body]').forEach((b) => (b.onclick = () => this.set({ body: b.dataset.body! })))

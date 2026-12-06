@@ -7,7 +7,7 @@ import { mountWindow } from './components/index.ts'
 import type { Frame, Look } from '@openworld/engine'
 import { game, ontology } from '../game.ts'
 import { Creator } from './creator.ts'
-import { esc, locale, tx } from './common.ts'
+import { esc, locale, tx, say3 } from './common.ts'
 import type { GamePanel, PanelContext, PanelFactory } from './panels.ts'
 
 class RestylePanel implements GamePanel {
@@ -31,14 +31,13 @@ class RestylePanel implements GamePanel {
   show(f: Frame | undefined): void | false {
     const own = f?.player.look
     if (!f || !own || typeof own !== 'object') return false
-    const zh = locale.value === 'zh'
     this.creator?.dispose()
     this.look = structuredClone(own)
     this.sig = ''
     this.ctx.host.innerHTML = `<div class="sheet paper rs-sheet">
-      <div class="rs-head"><b>${zh ? '改换样子' : 'A new look'}</b><span class="rs-price" id="rsPrice"></span><button class="x" id="rsClose">✕</button></div>
+      <div class="rs-head"><b>${say3('A new look', '改换样子')}</b><span class="rs-price" id="rsPrice"></span><button class="x" id="rsClose">✕</button></div>
       <div id="rsCreator"></div>
-      <div class="rs-foot"><span class="rs-note">${zh ? '穿戴的装备照旧盖在上面。' : 'What you wear still goes over it.'}</span><button class="cv-btn" id="rsCancel">${zh ? '算了' : 'Never mind'}</button><button class="cv-btn primary" id="rsKeep">${zh ? '就这样' : 'Keep this look'}</button></div>
+      <div class="rs-foot"><span class="rs-note">${say3('What you wear still goes over it.', '穿戴的装备照旧盖在上面。')}</span><button class="cv-btn" id="rsCancel">${say3('Never mind', '算了')}</button><button class="cv-btn primary" id="rsKeep">${say3('Keep this look', '就这样')}</button></div>
     </div>`
     mountWindow(this.ctx.host.querySelector<HTMLElement>('.sheet')!, { size: 'lg', onClose: () => { this.creator?.dispose(); this.ctx.close() } })
     this.creator = new Creator(this.ctx.host.querySelector('#rsCreator')!, this.look, (look) => (this.look = look))
@@ -57,7 +56,6 @@ class RestylePanel implements GamePanel {
   }
 
   render(f: Frame): void {
-    const zh = locale.value === 'zh'
     const have = (type: string) => f.player.inventory.filter((s) => s.type === type).reduce((n, s) => n + s.count, 0)
     const price = this.price()
     const sig = `${locale.value}|${price.map((n) => `${n.type}:${have(n.type)}`).join(',')}`
@@ -65,10 +63,10 @@ class RestylePanel implements GamePanel {
     this.sig = sig
     const parts = price.map((n) => {
       const got = have(n.type)
-      return `<span class="${got >= n.count ? 'ok' : 'short'}">${n.count} ${esc(tx(ontology().types[n.type]?.name) || n.type)}${got >= n.count ? '' : ` (${zh ? '有' : 'have'} ${got})`}</span>`
+      return `<span class="${got >= n.count ? 'ok' : 'short'}">${n.count} ${esc(tx(ontology().types[n.type]?.name) || n.type)}${got >= n.count ? '' : ` (${say3('have', '有')} ${got})`}</span>`
     })
     const el = this.ctx.host.querySelector('#rsPrice')
-    if (el) el.innerHTML = price.length ? `${zh ? '价钱：' : 'Price: '}${parts.join(' · ')}` : zh ? '不收钱' : 'No charge'
+    if (el) el.innerHTML = price.length ? `${say3('Price: ', '价钱：')}${parts.join(' · ')}` : say3('No charge', '不收钱')
     const keep = this.ctx.host.querySelector<HTMLButtonElement>('#rsKeep')
     if (keep) keep.disabled = price.some((n) => have(n.type) < n.count)
   }

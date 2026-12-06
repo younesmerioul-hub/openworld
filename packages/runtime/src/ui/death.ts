@@ -9,7 +9,7 @@
 
 import { mountWindow } from './components/index.ts'
 import type { Frame } from '@openworld/engine'
-import { esc, locale, tx } from './common.ts'
+import { esc, locale, tx, say3 } from './common.ts'
 
 export interface DeathHandlers {
   /** Rise again: where one fell (easy), or at home (normal). */
@@ -57,26 +57,26 @@ export class DeathScreen {
   private render(fallen: NonNullable<Frame['fallen']>): void {
     const zh = locale.value === 'zh'
     const by = fallen.by && tx(fallen.by)
-    const cause = by ? (zh ? `被${by}打倒了` : `Felled by ${by}`) : zh ? '你倒下了' : 'You fell'
+    const cause = by ? (zh ? `被${by}打倒了` : locale.value === 'fr' ? `Abattu par ${by}` : `Felled by ${by}`) : say3('You fell', '你倒下了')
     const hard = fallen.difficulty === 'hardcore'
     const rise =
       fallen.difficulty === 'easy'
-        ? `<button class="cv-btn primary" data-act="here">${zh ? '原地起身' : 'Get up'}<small>${zh ? '带着身上的东西' : 'with what you carry'}</small></button>`
+        ? `<button class="cv-btn primary" data-act="here">${say3('Get up', '原地起身')}<small>${say3('with what you carry', '带着身上的东西')}</small></button>`
         : fallen.difficulty === 'normal'
-          ? `<button class="cv-btn primary" data-act="home">${zh ? '复活' : 'Respawn'}<small>${zh ? '在你的落脚处（床、唤醒的雕像）；身上的东西留在倒下的地方' : 'at home (a bed, a woken statue); what you carried stays where you fell'}</small></button>`
+          ? `<button class="cv-btn primary" data-act="home">${say3('Respawn', '复活')}<small>${say3('at home (a bed, a woken statue); what you carried stays where you fell', '在你的落脚处（床、唤醒的雕像）；身上的东西留在倒下的地方')}</small></button>`
           : ''
     this.el.innerHTML = `
       <div class="death-box">
-        <h1 class="death-title">${zh ? '你死了！' : 'You died!'}</h1>
+        <h1 class="death-title">${say3('You died!', '你死了！')}</h1>
         <div class="death-cause">${esc(cause)}</div>
-        ${hard ? `<div class="death-note">${zh ? '极限模式只有一条命：这个世界到此结束了。' : 'Hardcore has one life: this world has ended.'}</div>` : ''}
+        ${hard ? `<div class="death-note">${say3('Hardcore has one life: this world has ended.', '极限模式只有一条命：这个世界到此结束了。')}</div>` : ''}
         <div class="death-acts">
           ${rise}
-          ${hard ? '' : `<button class="cv-btn" data-act="load">${zh ? '读档' : 'Load a save'}<small>${zh ? '回到倒下之前' : 'from before the fall'}</small></button>`}
-          <button class="cv-btn" data-act="title">${zh ? '回到标题' : 'Title screen'}</button>
+          ${hard ? '' : `<button class="cv-btn" data-act="load">${say3('Load a save', '读档')}<small>${say3('from before the fall', '回到倒下之前')}</small></button>`}
+          <button class="cv-btn" data-act="title">${say3('Title screen', '回到标题')}</button>
         </div>
       </div>`
-    mountWindow(this.el.querySelector<HTMLElement>('.death-box')!, { title: zh ? '你倒下了' : 'You fell', dismissible: false })
+    mountWindow(this.el.querySelector<HTMLElement>('.death-box')!, { title: say3('You fell', '你倒下了'), dismissible: false })
     this.el.querySelectorAll<HTMLButtonElement>('[data-act]').forEach((b) => {
       b.onclick = () => {
         const act = b.dataset.act

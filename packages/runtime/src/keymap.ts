@@ -24,7 +24,7 @@ export interface Binding {
   shift?: boolean
 }
 export type Keymap = Record<Action, Binding[]>
-type Lang = 'en' | 'zh'
+import { frenchOf, type Lang } from '@openworld/engine'
 
 /** The most keys one action takes. */
 export const PER_ACTION = 2
@@ -234,12 +234,17 @@ export function setLayout(map: Map<string, string> | undefined): void {
   layout = map
 }
 
+/** What an AZERTY keyboard prints where it differs from QWERTY's letters (the keys stay where they are: W's place is Z). */
+const AZERTY: Record<string, string> = { KeyQ: 'A', KeyA: 'Q', KeyW: 'Z', KeyZ: 'W', KeyM: ',', Semicolon: 'M' }
+
 /** A key as the player reads it. */
 export function codeLabel(code: string, lang: Lang): string {
   const named = NAMES[code]
-  if (named) return named[lang === 'zh' ? 1 : 0]
+  if (named) return lang === 'fr' ? frenchOf(named[0]) ?? named[0] : named[lang === 'zh' ? 1 : 0]
   const printed = layout?.get(code)
   if (printed && /^Key|^Digit/.test(code)) return printed.toUpperCase()
+  // a browser that does not tell its layout (Safari, Firefox): a French player's keyboard is most likely AZERTY
+  if (!layout && lang === 'fr' && AZERTY[code]) return AZERTY[code]
   if (code.startsWith('Key')) return code.slice(3)
   if (code.startsWith('Digit')) return code.slice(5)
   if (code.startsWith('Numpad')) return `Num ${code.slice(6)}`
@@ -306,7 +311,7 @@ export const GROUPS: { name: [string, string]; actions: Action[] }[] = [
 /** An action's key as a text names it: its first, or a word that it has none. */
 export function keyOf(map: Keymap, action: Action, lang: Lang): string {
   const b = map[action][0]
-  return b ? bindingLabel(b, lang) : lang === 'zh' ? '（未设按键）' : '(unbound)'
+  return b ? bindingLabel(b, lang) : lang === 'zh' ? '（未设按键）' : lang === 'fr' ? '(aucune touche)' : '(unbound)'
 }
 
 /** The four steps as one word: WASD where they are W, A, S, D; else each, slashed. */
@@ -344,7 +349,7 @@ export function lessonKey(key: string, map: Keymap, lang: Lang): string {
   if (key === 'WASD') return moveKeys(map, lang)
   if (key === '1–0') return slotKeys(map, lang)
   const hold = /^hold (.+)$/.exec(key)
-  if (hold) return `${lang === 'zh' ? '长按' : 'Hold'} ${lessonKey(hold[1], map, lang)}`
+  if (hold) return `${lang === 'zh' ? '长按' : lang === 'fr' ? 'Maintenir' : 'Hold'} ${lessonKey(hold[1], map, lang)}`
   const d = defaultKeys()
   const code = key.length === 1 ? (/[0-9]/.test(key) ? `Digit${key}` : `Key${key}`) : key
   const a = ACTIONS.find((x) => d[x][0] && !d[x][0].shift && d[x][0].code === code) ?? ACTIONS.find((x) => d[x].some((b) => !b.shift && b.code === code))

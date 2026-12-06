@@ -3,7 +3,7 @@
 // status overlays, VFX and day/night. It only renders engine snapshots.
 
 import Phaser from 'phaser'
-import { cellId, type Aim, type Dir, type EntitySnap, type Frame, type FxEvent, type LightPool, type Look, type MapData, type Mood, type Ref, type RegionLook, type Text, type Vista, type WindupPose } from '@openworld/engine'
+import { cellId, frSource, type Lang, type Aim, type Dir, type EntitySnap, type Frame, type FxEvent, type LightPool, type Look, type MapData, type Mood, type Ref, type RegionLook, type Text, type Vista, type WindupPose } from '@openworld/engine'
 import { catalog, game, hasLooks, ontology } from '../game.ts'
 import { Soundscape } from '../audio/soundscape.ts'
 import { MapEnvironmentView, environmentLook, waterfallLevel } from './environment.ts'
@@ -2745,8 +2745,9 @@ function dirVec(d: string): [number, number] {
   return d === 'up' ? [0, -1] : d === 'down' ? [0, 1] : d === 'left' ? [-1, 0] : [1, 0]
 }
 
-export function textOf(t: Text | undefined, locale: 'en' | 'zh'): string {
+export function textOf(t: Text | undefined, locale: Lang): string {
   if (t === undefined) return ''
+  if (locale === 'fr') return frSource(t) ?? (typeof t === 'string' ? t : t.en)
   if (typeof t === 'string') return t
   return (locale === 'zh' ? t.zh : undefined) ?? t.en
 }
